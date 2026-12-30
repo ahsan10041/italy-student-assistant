@@ -4,6 +4,7 @@
   sources:
   - sapienza-permesso
   - sapienza-international
+  - polito-permits
   evidence: (8|otto) giorni|8 days
   reference: Within 8 days of arriving in Italy.
 
@@ -12,6 +13,7 @@
   question: Where do I pick up the kit for my first permesso di soggiorno?
   sources:
   - sapienza-permesso
+  - polito-permits
   evidence: sportello.{0,4}amico
   reference: At a Poste Italiane office with a Sportello Amico.
 
@@ -20,7 +22,8 @@
   question: How much is the revenue stamp I need for the residence permit application?
   sources:
   - sapienza-permesso
-  evidence: 16[,.]00
+  - polito-permits
+  evidence: 16[,.]00|€ ?16
   reference: 16 euros (marca da bollo da 16,00 euro).
 
 - id: renewal-first-exams
@@ -28,6 +31,7 @@
   question: I'm renewing my study permit for the first time. How many exams must I have passed?
   sources:
   - sapienza-permesso
+  - polito-permits
   evidence: almeno un esame
   reference: At least one exam.
 
@@ -36,6 +40,7 @@
   question: This will be my third permit renewal. Is one exam since last year enough?
   sources:
   - sapienza-permesso
+  - polito-permits
   evidence: almeno due esami
   reference: No. Renewals after the first one need at least two exams, unless there is documented force majeure.
 
@@ -129,9 +134,9 @@
     permit?
   sources:
   - sapienza-permesso
-  evidence: convertire il permesso
-  reference: Yes. Graduates with an Italian master's degree or PhD can convert the study permit into a work permit,
-    within the quotas and current rules.
+  - polito-permits
+  evidence: convertire il permesso|conversione del permesso
+  reference: Yes. After earning a master's degree in Italy, the study permit can be converted into a work permit.
 
 - id: mobility-france
   split: test

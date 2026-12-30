@@ -27,15 +27,20 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/cache@v5
+      - name: Restore model replies and the last index
+        uses: actions/cache/restore@v5
         with:
           path: evals/.cache
-          key: replies-${{ github.run_id }}
-          restore-keys: replies-
+          key: evaluation-${{ github.run_id }}
+          restore-keys: evaluation-
 
       - name: Build and start the app
         run: |
           mkdir -p evals/.cache evals/results && chmod -R a+rwX evals
+          docker compose up --detach --wait db
+          if [ -f evals/.cache/index.sql ]; then
+            docker compose exec -T db psql -q -U postgres -d assistant < evals/.cache/index.sql
+          fi
           docker compose up --build --detach
           for i in $(seq 120); do
             curl -fs localhost:8000/api/health && exit 0
@@ -45,8 +50,10 @@ jobs:
           docker compose logs app
           exit 1
 
-      - name: Show the index
-        run: docker compose logs app | grep -E 'Updated|Failed|Skipped|Indexed' || true
+      - name: Show and save the index
+        run: |
+          docker compose logs app | grep -E 'Updated|Failed|Skipped|Indexed' || true
+          docker compose exec -T db pg_dump --clean --if-exists -U postgres assistant > evals/.cache/index.sql
 
       - name: Ask one question through the API
         run: |
@@ -68,3 +75,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add evals/results
           git diff --cached --quiet || (git commit -m "Update evaluation results" && git pull --rebase && git push)
+
+      - name: Keep model replies and the index
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v5
+        with:
+          path: evals/.cache
+          key: evaluation-${{ github.run_id }}-${{ github.run_attempt }}

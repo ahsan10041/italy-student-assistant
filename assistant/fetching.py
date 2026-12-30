@@ -24,9 +24,9 @@ def load_sources(path: Path | None = None) -> list[Source]:
 
 
 class Fetcher:
-    def __init__(self, client: httpx.Client | None = None, attempts: int = 3, pause: float = 2.0):
+    def __init__(self, client: httpx.Client | None = None, attempts: int = 4, pause: float = 5.0):
         self._client = client or httpx.Client(
-            headers={"User-Agent": USER_AGENT}, follow_redirects=True, timeout=60
+            headers={"User-Agent": USER_AGENT}, follow_redirects=True, timeout=httpx.Timeout(40, connect=15)
         )
         self._attempts = attempts
         self._pause = pause

@@ -4,7 +4,7 @@ import pytest
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
-from assistant.parsing import Section, clean, parse, split
+from assistant.parsing import Section, clean, parse, parse_html, split
 
 HTML = """<html><head><title>x</title></head><body>
 <nav><a href="/">Home</a><a href="/news">News</a></nav>
@@ -50,6 +50,34 @@ def test_html_keeps_sections_and_drops_navigation():
     assert "due mesi" in renewal.text
     assert "entro 8 giorni" in text and "16,00 euro" in text
     assert "News" not in text
+
+
+TABLES = """<html><body><header><h2>Menu</h2></header><main><article><h1>Permessi</h1>
+<h2><button><span>Studenti extra-UE</span></button></h2>
+<table><tbody><tr><td><h6><strong>Esenzione</strong></h6></td>
+<td><p>Serve tutto questo:</p><ul><li>Un programma di <b>mobilità</b></li>
+<li>Il soggiorno <strong>non supera i 360 giorni</strong>.</li></ul></td></tr></tbody></table>
+<div>Testo libero <a href="#">con link</a>.<br>Altra riga
+<ul><li>Voce uno<ul><li>Voce due</li></ul></li></ul>Coda</div>
+<h5>Costi</h5><p>Spese postali: 30,00 euro</p><h2>Lavoro</h2><p>Fino a 20 ore settimanali.</p>
+</article><div>Altri link</div></main></body></html>"""
+
+
+def test_html_keeps_tables_lists_and_loose_text():
+    sections = parse_html(TABLES.encode(), "Permessi")
+    assert [s.heading for s in sections] == [
+        "Permessi > Studenti extra-UE",
+        "Permessi > Studenti extra-UE > Costi",
+        "Permessi > Lavoro",
+    ]
+    assert sections[0].text.splitlines() == [
+        "Esenzione: Serve tutto questo: Un programma di mobilità Il soggiorno non supera i 360 giorni.",
+        "Testo libero con link.",
+        "Altra riga",
+        "- Voce uno",
+        "- Voce due",
+        "Coda",
+    ]
 
 
 def test_pdf_keeps_page_numbers_and_drops_running_headers():

@@ -1,15 +1,25 @@
 import io
 import re
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 
-import trafilatura
-from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from lxml import html
 from pypdf import PdfReader
 
 from assistant.schemas import Chunk
 
-HEADERS = [("#", "h1"), ("##", "h2"), ("###", "h3"), ("####", "h4")]
+HEADINGS = ("h1", "h2", "h3", "h4", "h5", "h6")
+BLOCKS = (
+    *HEADINGS, "address", "article", "blockquote", "dd", "div", "dl", "dt", "figure", "li", "main", "ol", "p",
+    "pre", "section", "table", "tbody", "td", "th", "thead", "tr", "ul",
+)  # fmt: skip
+HAS_BLOCK = f".//*[{' or '.join(f'self::{tag}' for tag in BLOCKS)}]"
+DROPPED = (
+    "//script | //style | //noscript | //template | //nav | //header | //footer | //aside | //form | //svg"
+    " | //*[contains(@class, 'breadcrumb') or contains(@class, 'cookie') or contains(@id, 'cookie')]"
+)
 
 
 @dataclass(frozen=True)
@@ -30,17 +40,103 @@ def parse(data: bytes, content_type: str, title: str) -> list[Section]:
 
 
 def parse_html(data: bytes, title: str) -> list[Section]:
-    markdown = trafilatura.extract(
-        data, output_format="markdown", include_tables=True, include_comments=False, favor_recall=True
-    )
-    if not markdown:
-        raise ValueError(f"No main content found in '{title}'")
-    sections = []
-    for part in MarkdownHeaderTextSplitter(HEADERS).split_text(markdown):
-        path = [part.metadata[name].strip("* ") for _, name in HEADERS if part.metadata.get(name)]
-        heading = " > ".join([title, *(p for p in path if p != title)])
-        sections.append(Section(heading, None, clean(part.page_content.replace("*", ""))))
-    return [s for s in sections if s.text]
+    root = html.fromstring(data, parser=html.HTMLParser(encoding=_encoding(data)))
+    for node in root.xpath(DROPPED):
+        node.drop_tree()
+
+    sections: list[Section] = []
+    path: dict[int, str] = {}
+    lines: list[str] = []
+
+    def close() -> None:
+        text = clean("\n".join(lines))
+        lines.clear()
+        if text:
+            heading = " > ".join(dict.fromkeys([title, *(path[level] for level in sorted(path))]))
+            sections.append(Section(heading, None, text))
+
+    def walk(node: html.HtmlElement) -> None:
+        if not isinstance(node.tag, str):
+            return
+        if node.tag in HEADINGS and not node.xpath("ancestor::table"):
+            text = inline(node)
+            if text:
+                close()
+                level = int(node.tag[1])
+                for deeper in [key for key in path if key >= level]:
+                    del path[deeper]
+                path[level] = text
+        elif node.tag == "tr":
+            cells = [inline(cell) for cell in node.xpath("./td|./th")]
+            lines.append(": ".join(cell for cell in cells if cell))
+        elif not node.xpath(HAS_BLOCK):
+            text = inline(node)
+            if text:
+                lines.append(f"- {text}" if node.tag == "li" else text)
+        else:
+            _walk_mixed(node, walk, lines)
+
+    walk(main_content(root))
+    close()
+    return sections
+
+
+def _encoding(data: bytes) -> str | None:
+    """UTF-8 when the bytes are valid UTF-8, otherwise whatever the page declares."""
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    return "utf-8"
+
+
+def _walk_mixed(node: html.HtmlElement, walk: Callable[[html.HtmlElement], None], lines: list[str]) -> None:
+    """A block that holds both loose text and other blocks: keep the text in reading order."""
+    loose = [node.text or ""]
+
+    def flush() -> None:
+        text = " ".join("".join(loose).split())
+        loose.clear()
+        if text:
+            lines.append(f"- {text}" if node.tag == "li" else text)
+
+    for child in node:
+        is_block = isinstance(child.tag, str) and (child.tag in BLOCKS or bool(child.xpath(HAS_BLOCK)))
+        if is_block:
+            flush()
+            walk(child)
+        elif child.tag == "br":
+            flush()
+        elif isinstance(child.tag, str):
+            loose.append(inline(child))
+        loose.append(child.tail or "")
+    flush()
+
+
+def inline(node: html.HtmlElement) -> str:
+    return " ".join(_text(node).split())
+
+
+def _text(node: html.HtmlElement) -> str:
+    parts = [node.text or ""]
+    for child in node:
+        if isinstance(child.tag, str):
+            gap = " " if child.tag in BLOCKS or child.tag == "br" else ""
+            parts += [gap, _text(child), gap]
+        parts.append(child.tail or "")
+    return "".join(parts)
+
+
+def main_content(root: html.HtmlElement) -> html.HtmlElement:
+    """The article when it holds most of the page's main text, otherwise the whole main area."""
+    areas = root.xpath("//main | //*[@role='main']") or root.xpath("//body") or [root]
+    main = max(areas, key=_length)
+    article = max(main.xpath(".//article"), key=_length, default=None)
+    return article if article is not None and _length(article) >= _length(main) / 2 else main
+
+
+def _length(node: html.HtmlElement) -> int:
+    return len(" ".join(node.text_content().split()))
 
 
 def parse_pdf(data: bytes, title: str) -> list[Section]:

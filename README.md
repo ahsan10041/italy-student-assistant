@@ -18,7 +18,7 @@ flowchart LR
     P -- off topic --> O[Refuse]
 ```
 
-1. **Ingestion** fetches 10 official pages and PDFs, respects robots.txt, splits them by heading or page, and re-embeds only the documents that changed. If a site is down, the last good version stays in the index.
+1. **Ingestion** fetches 10 official pages and PDFs, respects robots.txt, splits them by section or page, and re-embeds only the documents that changed. If a site is down, the last good version stays in the index.
 2. **Search** runs vector search (multilingual E5 embeddings in pgvector) and Postgres full-text search in both languages, then merges the results with reciprocal rank fusion. A multilingual cross-encoder reranks the top 20.
 3. **Answering** uses Gemini with structured output, orchestrated as a LangGraph graph.
 4. **Verification** is plain code, not another model. A statement is dropped unless its quote really appears in the cited passage and every number in it appears in the cited text. If nothing is left, the assistant searches once more with different queries, then gives up.
