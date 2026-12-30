@@ -8,6 +8,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from assistant.config import Settings, get_settings
@@ -16,6 +17,7 @@ from assistant.schemas import Answer, Turn
 from assistant.store import Store
 
 log = logging.getLogger(__name__)
+WEB = Path(__file__).with_name("web")
 
 STAGES = {
     "plan": "Searching the official sources",
@@ -47,6 +49,7 @@ def create_app(build: Callable[[Settings], tuple[Assistant, Store]], settings: S
         app.state.store.close()
 
     app = FastAPI(title="Italy Student Assistant", lifespan=lifespan)
+    app.mount("/static", StaticFiles(directory=WEB), name="static")
 
     def check_limit(request: Request) -> None:
         client = client_id(request, settings.vercel)
@@ -55,7 +58,7 @@ def create_app(build: Callable[[Settings], tuple[Assistant, Store]], settings: S
 
     @app.get("/", include_in_schema=False)
     def index() -> FileResponse:
-        return FileResponse(Path(__file__).with_name("web") / "index.html")
+        return FileResponse(WEB / "index.html")
 
     @app.get("/api/health")
     def health() -> dict:

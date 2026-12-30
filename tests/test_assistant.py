@@ -105,6 +105,7 @@ def test_api_answers_and_validates(settings):
     with client(settings, [GOOD]) as api:
         assert api.get("/api/health").json() == {"status": "ok", "documents": 1, "chunks": 3}
         assert "Italy Student Assistant" in api.get("/").text
+        assert api.get("/static/titillium-400.woff2").status_code == 200
         assert api.post("/api/ask", json={"question": "How many hours?"}).json()["status"] == "answered"
         assert api.post("/api/ask", json={"question": "x"}).status_code == 422
 

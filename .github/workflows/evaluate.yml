@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "assistant/**"
+      - "!assistant/web/**"
       - "evals/questions.yaml"
       - "Dockerfile"
       - "compose.yaml"
@@ -16,7 +17,7 @@ permissions:
 
 concurrency:
   group: evaluate
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   evaluate:
