@@ -61,7 +61,7 @@ jobs:
       - name: Evaluate
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/assistant
-          REQUESTS_PER_MINUTE: "14"
+          REQUESTS_PER_MINUTE: "12"
         run: |
           pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
           pip install --quiet ".[rerank]"

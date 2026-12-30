@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://postgres:postgres@localhost:5432/assistant"
     gemini_api_key: SecretStr | None = None
 
-    chat_models: list[str] = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+    chat_models: list[str] = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"]
     requests_per_minute: float | None = None
     embedding_model: str = "Xenova/multilingual-e5-small"
     embedding_revision: str = "761b726dd34fb83930e26aab4e9ac3899aa1fa78"
