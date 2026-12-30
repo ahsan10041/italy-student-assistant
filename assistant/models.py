@@ -40,8 +40,8 @@ class GeminiEmbedder:
             vectors += self._embed(texts[start : start + self._batch_size], "RETRIEVAL_DOCUMENT", attempts=5)
         return vectors
 
-    def embed_queries(self, texts: list[str]) -> list[list[float]]:
-        return self._embed(texts, "RETRIEVAL_QUERY", attempts=1)
+    def embed_queries(self, texts: list[str], attempts: int = 1) -> list[list[float]]:
+        return self._embed(texts, "RETRIEVAL_QUERY", attempts)
 
     def _embed(self, texts: list[str], task: str, attempts: int) -> list[list[float]]:
         """The free tier has a per-minute quota, so indexing waits a minute before trying again."""
