@@ -88,7 +88,7 @@ class CitedStatement(BaseModel):
 
 
 class Answer(BaseModel):
-    status: Literal["answered", "not_found", "out_of_scope"]
+    status: Literal["answered", "not_found", "out_of_scope", "small_talk"]
     definition: str | None = None
     statements: list[CitedStatement] = []
     citations: list[Citation] = []

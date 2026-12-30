@@ -7,6 +7,7 @@ from assistant import prompts
 from assistant.llm import AssistantModel
 from assistant.retrieval import Query, Retriever
 from assistant.schemas import Answer, DraftAnswer, Passage, SearchPlan, Turn
+from assistant.smalltalk import small_talk
 from assistant.verification import checked_definition, verify
 
 MAX_SEARCHES = 2
@@ -35,7 +36,9 @@ class Assistant:
         graph.add_node("draft", self._draft)
         graph.add_node("verify", self._verify)
         graph.add_node("refuse", self._refuse)
-        graph.add_edge(START, "plan")
+        graph.add_node("chat", self._chat)
+        graph.add_conditional_edges(START, self._after_start, ["chat", "plan"])
+        graph.add_edge("chat", END)
         graph.add_conditional_edges("plan", self._after_plan, ["retrieve", "refuse"])
         graph.add_edge("retrieve", "draft")
         graph.add_edge("draft", "verify")
@@ -56,6 +59,9 @@ class Assistant:
     @staticmethod
     def _start(question: str, history: list[Turn] | None) -> State:
         return {"question": question, "history": history or [], "tried": []}
+
+    def _chat(self, state: State) -> State:
+        return {"answer": Answer(status="small_talk", message=small_talk(state["question"]))}
 
     def _plan(self, state: State) -> State:
         plan = self._model.plan(state["question"], state["history"], state["tried"])
@@ -88,6 +94,10 @@ class Assistant:
         if state["plan"].in_scope:
             return {"answer": Answer(status="not_found", message=prompts.NOT_FOUND)}
         return {"answer": Answer(status="out_of_scope", message=prompts.OUT_OF_SCOPE)}
+
+    @staticmethod
+    def _after_start(state: State) -> str:
+        return "chat" if small_talk(state["question"]) else "plan"
 
     @staticmethod
     def _after_plan(state: State) -> str:

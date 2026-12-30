@@ -258,7 +258,7 @@ async function ask(question) {
 form.addEventListener("submit", event => {
   event.preventDefault();
   const question = input.value.trim();
-  if (question.length < 3 || busy) return;
+  if (!question || busy) return;
   input.value = "";
   resize();
   ask(question);

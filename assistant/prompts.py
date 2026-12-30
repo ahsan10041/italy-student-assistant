@@ -48,6 +48,6 @@ NOT_FOUND = (
     "or the public office in charge."
 )
 OUT_OF_SCOPE = (
-    "I can only help with studying, living and working in Italy as an international student, "
-    "such as permits, health care, tax codes and scholarships."
+    "That's outside what I know. I can help with permits, health care, tax codes, student work, scholarships "
+    "and ISEE in Italy."
 )

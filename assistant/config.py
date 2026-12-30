@@ -16,6 +16,7 @@ class Settings(BaseSettings):
 
     chat_models: list[str] = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"]
     requests_per_minute: float | None = None
+    retry_waits: list[int] = [5, 10, 20]
     embedding_model: str = "Xenova/multilingual-e5-small"
     embedding_revision: str = "761b726dd34fb83930e26aab4e9ac3899aa1fa78"
     model_folder: Path | None = None

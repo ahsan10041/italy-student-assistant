@@ -96,6 +96,19 @@ def test_off_topic_question_is_refused_without_searching():
     assert retriever.queries == []
 
 
+@pytest.mark.parametrize(
+    "message", ["Hello", "hey!", "Thank you so much", "what can you do?", "assalam o alaikum", "hi"]
+)
+def test_small_talk_gets_a_reply_without_a_model_call(message):
+    model = ScriptedModel([])
+    answer = Assistant(model, FixedRetriever()).ask(message)
+    assert answer.status == "small_talk" and answer.message and model.plans == []
+
+
+def test_greeting_with_a_question_is_a_question():
+    assert Assistant(ScriptedModel([GOOD]), FixedRetriever()).ask("Hi, can I work?").status == "answered"
+
+
 def test_history_reaches_the_planner():
     model = ScriptedModel([GOOD])
     history = [Turn(role="user", content="I have a study permit")]
@@ -116,7 +129,7 @@ def test_api_answers_and_validates(settings):
         assert "Italy Student Assistant" in api.get("/").text
         assert api.get("/static/titillium-400.woff2").status_code == 200
         assert api.post("/api/ask", json={"question": "How many hours?"}).json()["status"] == "answered"
-        assert api.post("/api/ask", json={"question": "x"}).status_code == 422
+        assert api.post("/api/ask", json={"question": ""}).status_code == 422
 
 
 def test_api_streams_stages_then_answer(settings):

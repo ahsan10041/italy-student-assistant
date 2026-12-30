@@ -1,3 +1,5 @@
+import logging
+import time
 from typing import Protocol, TypeVar
 
 from langchain_core.language_models import BaseChatModel
@@ -10,6 +12,7 @@ from assistant import prompts
 from assistant.config import Settings
 from assistant.schemas import DraftAnswer, Passage, SearchPlan, Turn
 
+log = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
 
 
@@ -26,6 +29,7 @@ class GeminiModel:
         limiter = None
         if settings.requests_per_minute:
             limiter = InMemoryRateLimiter(requests_per_second=settings.requests_per_minute / 60, max_bucket_size=5)
+        self._waits = settings.retry_waits
         self._models: list[BaseChatModel] = [
             ChatGoogleGenerativeAI(
                 model=name,
@@ -40,7 +44,14 @@ class GeminiModel:
 
     def structured(self, schema: type[T], messages: list[BaseMessage]) -> T:
         first, *others = [m.with_structured_output(schema, method="json_schema") for m in self._models]
-        return first.with_fallbacks(others).invoke(messages)
+        chain = first.with_fallbacks(others)
+        for wait in self._waits:
+            try:
+                return chain.invoke(messages)
+            except Exception as exc:
+                log.warning("Every model failed, trying again in %d s: %s", wait, exc)
+                time.sleep(wait)
+        return chain.invoke(messages)
 
     def plan(self, question: str, history: list[Turn], tried: list[str]) -> SearchPlan:
         system = prompts.PLAN

@@ -26,8 +26,11 @@ STAGES = {
 }
 
 
+BUSY = "Too many questions are coming in right now. Please try again in a minute."
+
+
 class AskRequest(BaseModel):
-    question: str = Field(min_length=3, max_length=500)
+    question: str = Field(min_length=1, max_length=500)
     history: list[Turn] = Field(default=[], max_length=10)
 
 
@@ -77,7 +80,7 @@ def create_app(build: Callable[[Settings], tuple[Assistant, Store]], settings: S
             return app.state.assistant.ask(body.question, body.history)
         except Exception as exc:
             log.exception("Question failed")
-            raise HTTPException(503, "The assistant is unavailable right now") from exc
+            raise HTTPException(503, BUSY) from exc
 
     @app.post("/api/ask/stream", dependencies=[Depends(check_limit)])
     def ask_stream(body: AskRequest) -> StreamingResponse:
@@ -91,7 +94,7 @@ def create_app(build: Callable[[Settings], tuple[Assistant, Store]], settings: S
                         yield event("stage", {"message": STAGES[node]})
             except Exception:
                 log.exception("Question failed")
-                yield event("error", {"message": "The assistant is unavailable right now"})
+                yield event("error", {"message": BUSY})
             log.info("Answered in %.1fs", time.perf_counter() - started)
 
         return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
