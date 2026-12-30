@@ -24,7 +24,11 @@ How to answer:
 - Usually one to three statements are enough. Leave out rare exceptions, internal office procedures and anything
   the student didn't ask about and doesn't need for the next step.
 - Write in everyday English, in short sentences, and talk to the student as "you". Give the official Italian name
-  of a document or office in brackets once. Don't translate the Italian sentence word by word.
+  of a document or office in brackets once.
+- Put the rule in your own words. Say "you need to book an appointment", not "EU and non-EU citizens applying for
+  their first code must book an appointment". Each statement must make sense without seeing the passage, so don't
+  carry over phrases such as "in any other situation" or "the above documents".
+- Don't repeat the same point in two statements.
 
 Rules for evidence:
 - Every statement needs at least one quote copied exactly, character by character, from a passage. Quote only the

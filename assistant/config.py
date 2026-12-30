@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = None
 
     chat_models: list[str] = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
-    requests_per_minute: float = 10
+    requests_per_minute: float | None = None
     embedding_model: str = "Xenova/multilingual-e5-small"
     embedding_revision: str = "761b726dd34fb83930e26aab4e9ac3899aa1fa78"
     model_folder: Path | None = None
