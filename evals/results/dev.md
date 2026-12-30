@@ -1,13 +1,13 @@
 # Results: dev questions
 
-10 documents, 388 chunks. Answers and grading: gemini-3.5-flash-lite.
+10 documents, 406 chunks. Answers and grading: gemini-3.5-flash-lite.
 
 | Retrieval | Evidence in top 6 | MRR |
 |---|---|---|
-| keyword | 5/8 (62%, 95% CI 31% to 86%) | 0.36 |
+| keyword | 4/8 (50%, 95% CI 22% to 78%) | 0.15 |
 | vector | 8/8 (100%, 95% CI 68% to 100%) | 0.81 |
-| hybrid | 8/8 (100%, 95% CI 68% to 100%) | 0.74 |
-| hybrid_rerank | 7/8 (88%, 95% CI 53% to 98%) | 0.79 |
+| hybrid | 7/8 (88%, 95% CI 53% to 98%) | 0.62 |
+| hybrid_rerank | 7/8 (88%, 95% CI 53% to 98%) | 0.65 |
 
 | Answers | Result |
 |---|---|
