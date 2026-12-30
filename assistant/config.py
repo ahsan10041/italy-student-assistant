@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     chunk_size: int = 1000
     chunk_overlap: int = 150
 
-    retrieval_mode: RetrievalMode = "hybrid_rerank"
+    retrieval_mode: RetrievalMode = "vector"
     candidates: int = 20
     top_k: int = 6
     rrf_k: int = 60

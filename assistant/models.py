@@ -1,3 +1,4 @@
+from functools import cached_property
 from typing import Protocol
 
 from assistant.config import Settings
@@ -31,9 +32,13 @@ class E5Embedder:
 
 class CrossEncoderReranker:
     def __init__(self, model: str):
+        self._name = model
+
+    @cached_property
+    def _model(self):
         from sentence_transformers import CrossEncoder
 
-        self._model = CrossEncoder(model, device="cpu", max_length=512)
+        return CrossEncoder(self._name, device="cpu", max_length=512)
 
     def score(self, question: str, texts: list[str]) -> list[float]:
         return self._model.predict([(question, text) for text in texts], batch_size=16).tolist()

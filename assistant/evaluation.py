@@ -177,7 +177,8 @@ def report(split: str, retrieval: dict, rows: list[dict], settings: Settings, do
     lines = [
         f"# Results: {split} questions",
         "",
-        f"{len(documents)} documents, {chunks} chunks. Answers and grading: {settings.chat_models[0]}.",
+        f"{len(documents)} documents, {chunks} chunks. Answers use {settings.retrieval_mode} search."
+        f" Answers and grading: {settings.chat_models[0]}.",
         "",
         f"| Retrieval | Evidence in top {settings.top_k} | MRR |",
         "|---|---|---|",
@@ -223,7 +224,7 @@ def run_evaluation(settings: Settings, path: Path, output: Path, split: str, ans
         "settings": settings.model_dump(
             include={
                 "chat_models", "embedding_model", "reranker_model", "chunk_size", "chunk_overlap",
-                "candidates", "top_k", "rrf_k",
+                "retrieval_mode", "candidates", "top_k", "rrf_k",
             }
         ),
         "documents": [{"id": d["id"], "chunks": d["chunks"]} for d in documents],

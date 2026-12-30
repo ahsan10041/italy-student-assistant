@@ -9,7 +9,7 @@ If the sources don't contain the answer, it says so.
 ```mermaid
 flowchart LR
     Q[Question] --> P[Plan: Italian and English queries]
-    P --> R[Hybrid search and reranking]
+    P --> R[Search the passages]
     R --> D[Draft with quotes]
     D --> V{Quotes and numbers check out?}
     V -- yes --> A[Cited answer]
@@ -19,7 +19,7 @@ flowchart LR
 ```
 
 1. **Ingestion** fetches 10 official pages and PDFs, respects robots.txt, splits them by section or page, and re-embeds only the documents that changed. If a site is down, the last good version stays in the index.
-2. **Search** runs vector search (multilingual E5 embeddings in pgvector) and Postgres full-text search in both languages, then merges the results with reciprocal rank fusion. A multilingual cross-encoder reranks the top 20.
+2. **Search** embeds the English question and an Italian query with multilingual E5 and finds the closest passages in pgvector. Full-text search, hybrid search with reciprocal rank fusion, and cross-encoder reranking are also built in. They are off by default because they did worse on the development questions.
 3. **Answering** uses Gemini with structured output, orchestrated as a LangGraph graph.
 4. **Verification** is plain code, not another model. A statement is dropped unless its quote really appears in the cited passage and every number in it appears in the cited text. If nothing is left, the assistant searches once more with different queries, then gives up.
 
