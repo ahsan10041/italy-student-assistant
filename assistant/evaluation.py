@@ -66,13 +66,15 @@ class Grade(BaseModel):
 PROMPTS = {SearchPlan: [prompts.PLAN, prompts.RETRY], DraftAnswer: [prompts.ANSWER], Grade: [GRADE]}
 
 
-def patiently[R](call: Callable[[], R], attempts: int = 6, pause: float = 60) -> R:
-    """Repeats a call that failed because the free tier was busy or out of requests for the minute."""
+def patiently[R](call: Callable[[], R], attempts: int = 8, pause: float = 30) -> R:
+    """Repeats a call that failed because the service was busy or out of requests for the minute."""
     for attempt in range(1, attempts + 1):
         try:
             return call()
         except Exception as exc:
-            if attempt == attempts or not any(code in str(exc) for code in ("429", "503")):
+            if attempt == attempts or not any(
+                code in str(exc) for code in ("429", "500", "502", "503", "504", "timed out")
+            ):
                 raise
             log.warning("Model unavailable, trying again in %.0f s", pause)
             time.sleep(pause)

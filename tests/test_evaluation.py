@@ -28,7 +28,12 @@ def test_missing_evidence_checks_the_right_document():
 
 
 def test_busy_model_is_tried_again():
-    replies = [RuntimeError("503 UNAVAILABLE"), RuntimeError("429 RESOURCE_EXHAUSTED"), "done"]
+    replies = [
+        RuntimeError("503 UNAVAILABLE"),
+        RuntimeError("429 RESOURCE_EXHAUSTED"),
+        RuntimeError("504"),
+        "done",
+    ]
 
     def call():
         reply = replies.pop(0)
