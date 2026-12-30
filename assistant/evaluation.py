@@ -18,7 +18,7 @@ from assistant import prompts
 from assistant.config import RetrievalMode, Settings
 from assistant.graph import Assistant
 from assistant.llm import GeminiModel
-from assistant.models import CrossEncoderReranker, GeminiEmbedder
+from assistant.models import CrossEncoderReranker, E5Embedder
 from assistant.retrieval import Query, Retriever
 from assistant.schemas import DraftAnswer, Passage, SearchPlan, Turn
 from assistant.store import Store
@@ -61,23 +61,6 @@ class Question(BaseModel):
 class Grade(BaseModel):
     correct: bool
     reason: str = Field(description="One short sentence")
-
-
-class PatientEmbedder:
-    """Reuses query vectors across retrieval modes and waits when the per-minute quota runs out."""
-
-    def __init__(self, embedder: GeminiEmbedder):
-        self._embedder = embedder
-        self._vectors: dict[str, list[float]] = {}
-
-    def embed_passages(self, texts: list[str]) -> list[list[float]]:
-        return self._embedder.embed_passages(texts)
-
-    def embed_queries(self, texts: list[str]) -> list[list[float]]:
-        new = [t for t in texts if t not in self._vectors]
-        if new:
-            self._vectors.update(zip(new, self._embedder.embed_queries(new, attempts=5), strict=True))
-        return [self._vectors[t] for t in texts]
 
 
 PROMPTS = {SearchPlan: [prompts.PLAN, prompts.RETRY], DraftAnswer: [prompts.ANSWER], Grade: [GRADE]}
@@ -241,7 +224,7 @@ def run_evaluation(settings: Settings, path: Path, output: Path, split: str, ans
     questions = [q for q in load_questions(path) if split in ("all", q.split)]
     store = Store(settings.database_url)
     reranker = CrossEncoderReranker(settings.reranker_model)
-    retriever = Retriever(store, PatientEmbedder(GeminiEmbedder(settings)), reranker, settings)
+    retriever = Retriever(store, E5Embedder(settings), reranker, settings)
     stale = missing_evidence(questions, store.all_passages())
     if stale:
         raise SystemExit(f"Evidence not found in the indexed sources for: {', '.join(stale)}")

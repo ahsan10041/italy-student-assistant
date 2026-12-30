@@ -39,8 +39,8 @@ jobs:
         run: |
           mkdir -p evals/.cache evals/results
           docker compose up --detach --wait db
-          if [ -f evals/.cache/index-v2.sql ]; then
-            docker compose exec -T db psql -q -U postgres -d assistant < evals/.cache/index-v2.sql
+          if [ -f evals/.cache/index-v3.sql ]; then
+            docker compose exec -T db psql -q -U postgres -d assistant < evals/.cache/index-v3.sql
           fi
           docker compose up --build --detach
           for i in $(seq 120); do
@@ -54,7 +54,7 @@ jobs:
       - name: Show and save the index
         run: |
           docker compose logs app | grep -E 'Updated|Failed|Skipped|Indexed' || true
-          docker compose exec -T db pg_dump --clean --if-exists -U postgres assistant > evals/.cache/index-v2.sql
+          docker compose exec -T db pg_dump --clean --if-exists -U postgres assistant > evals/.cache/index-v3.sql
 
       - name: Ask one question through the API
         run: |

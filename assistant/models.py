@@ -1,15 +1,20 @@
 import logging
-import time
+import tempfile
 from functools import cached_property
+from pathlib import Path
 from typing import Protocol
 
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
+import httpx
+import numpy as np
+import onnxruntime
+from tokenizers import Tokenizer
 
 from assistant.config import Settings
 
 log = logging.getLogger(__name__)
 
-DIMENSIONS = 768
+MODEL_URL = "https://huggingface.co/{name}/resolve/{revision}/{file}"
+MAX_TOKENS = 512
 
 
 class Embedder(Protocol):
@@ -22,38 +27,72 @@ class Reranker(Protocol):
     def score(self, question: str, texts: list[str]) -> list[float]: ...
 
 
-class GeminiEmbedder:
-    def __init__(self, settings: Settings, batch_size: int = 50, pause: float = 65):
-        if settings.gemini_api_key is None:
-            raise RuntimeError("Set GEMINI_API_KEY to search the sources")
-        self._client = GoogleGenerativeAIEmbeddings(
-            model=settings.embedding_model,
-            google_api_key=settings.gemini_api_key,
-            output_dimensionality=DIMENSIONS,
+class E5Embedder:
+    """Multilingual E5, quantized to 8 bits, so it runs on a small CPU without a hosted API."""
+
+    def __init__(self, settings: Settings):
+        self._name = settings.embedding_model
+        self._revision = settings.embedding_revision
+        self._folder = settings.model_folder or Path(tempfile.gettempdir()) / "models"
+
+    @cached_property
+    def _session(self) -> onnxruntime.InferenceSession:
+        return onnxruntime.InferenceSession(
+            self._file("onnx/model_quantized.onnx"), providers=["CPUExecutionProvider"]
         )
-        self._batch_size = batch_size
-        self._pause = pause
+
+    @cached_property
+    def _tokenizer(self) -> Tokenizer:
+        tokenizer = Tokenizer.from_file(str(self._file("tokenizer.json")))
+        tokenizer.enable_truncation(MAX_TOKENS)
+        tokenizer.enable_padding(pad_id=tokenizer.token_to_id("<pad>"), pad_token="<pad>")
+        return tokenizer
+
+    def _file(self, name: str) -> Path:
+        path = self._folder / self._name.replace("/", "--") / self._revision / name
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            download(MODEL_URL.format(name=self._name, revision=self._revision, file=name), path)
+        return path
+
+    def load(self) -> None:
+        self.embed_queries(["permesso di soggiorno"])
 
     def embed_passages(self, texts: list[str]) -> list[list[float]]:
+        return self._embed([f"passage: {t}" for t in texts])
+
+    def embed_queries(self, texts: list[str]) -> list[list[float]]:
+        return self._embed([f"query: {t}" for t in texts])
+
+    def _embed(self, texts: list[str], batch_size: int = 8) -> list[list[float]]:
+        names = {i.name for i in self._session.get_inputs()}
         vectors: list[list[float]] = []
-        for start in range(0, len(texts), self._batch_size):
-            vectors += self._embed(texts[start : start + self._batch_size], "RETRIEVAL_DOCUMENT", attempts=5)
+        for start in range(0, len(texts), batch_size):
+            encoded = self._tokenizer.encode_batch(texts[start : start + batch_size])
+            ids = np.array([e.ids for e in encoded], dtype=np.int64)
+            mask = np.array([e.attention_mask for e in encoded], dtype=np.int64)
+            inputs = {"input_ids": ids, "attention_mask": mask, "token_type_ids": np.zeros_like(ids)}
+            hidden = self._session.run(None, {k: v for k, v in inputs.items() if k in names})[0]
+            vectors += mean_pool(hidden, mask).tolist()
         return vectors
 
-    def embed_queries(self, texts: list[str], attempts: int = 1) -> list[list[float]]:
-        return self._embed(texts, "RETRIEVAL_QUERY", attempts)
 
-    def _embed(self, texts: list[str], task: str, attempts: int) -> list[list[float]]:
-        """The free tier has a per-minute quota, so indexing waits a minute before trying again."""
-        for attempt in range(1, attempts + 1):
-            try:
-                return self._client.embed_documents(texts, task_type=task, output_dimensionality=DIMENSIONS)
-            except Exception as exc:
-                if attempt == attempts or "429" not in str(exc):
-                    raise
-                log.info("Embedding quota reached, waiting %.0fs", self._pause)
-                time.sleep(self._pause)
-        raise AssertionError("unreachable")
+def mean_pool(hidden: np.ndarray, mask: np.ndarray) -> np.ndarray:
+    """Average the token vectors, skip padding, and scale each result to length 1."""
+    weights = mask[..., None].astype(hidden.dtype)
+    mean = (hidden * weights).sum(axis=1) / weights.sum(axis=1)
+    return mean / np.linalg.norm(mean, axis=1, keepdims=True)
+
+
+def download(url: str, path: Path) -> None:
+    """Writes to a temporary name first, so an interrupted download is never used."""
+    log.info("Downloading %s", url)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as file:
+        with httpx.stream("GET", url, follow_redirects=True, timeout=60) as response:
+            response.raise_for_status()
+            for block in response.iter_bytes(1 << 20):
+                file.write(block)
+    Path(file.name).replace(path)
 
 
 class CrossEncoderReranker:

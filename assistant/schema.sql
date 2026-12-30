@@ -18,10 +18,12 @@ CREATE TABLE IF NOT EXISTS chunks (
     heading      text NOT NULL,
     page         integer,
     content      text NOT NULL,
-    embedding    vector(768) NOT NULL,
+    embedding    vector NOT NULL,
     search       tsvector NOT NULL,
     UNIQUE (document_id, position)
 );
+
+ALTER TABLE chunks ALTER COLUMN embedding TYPE vector;
 
 CREATE INDEX IF NOT EXISTS chunks_search_idx ON chunks USING gin (search);
 
