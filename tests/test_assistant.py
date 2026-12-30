@@ -127,7 +127,7 @@ def test_api_answers_and_validates(settings):
     with client(settings, [GOOD]) as api:
         assert api.get("/api/health").json() == {"status": "ok", "documents": 1, "chunks": 3}
         assert "Italy Student Assistant" in api.get("/").text
-        assert api.get("/static/titillium-400.woff2").status_code == 200
+        assert api.get("/static/geist.woff2").status_code == 200
         assert api.post("/api/ask", json={"question": "How many hours?"}).json()["status"] == "answered"
         assert api.post("/api/ask", json={"question": ""}).status_code == 422
 
@@ -136,6 +136,7 @@ def test_api_streams_stages_then_answer(settings):
     with client(settings, [GOOD]) as api:
         text = api.post("/api/ask/stream", json={"question": "How many hours?"}).text
     assert text.index("event: stage") < text.index("event: answer")
+    assert '"queries": ["ore lavoro", "work hours"]' in text and '"drafted": 1' in text
 
 
 def test_api_reports_failures_without_details(settings):

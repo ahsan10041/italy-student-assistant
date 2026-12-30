@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from assistant.config import Settings, get_settings
-from assistant.graph import Assistant
+from assistant.graph import Assistant, State
 from assistant.schemas import Answer, Turn
 from assistant.store import Store
 
@@ -91,7 +91,7 @@ def create_app(build: Callable[[Settings], tuple[Assistant, Store]], settings: S
                     if "answer" in values:
                         yield event("answer", values["answer"].model_dump(mode="json"))
                     elif node in STAGES:
-                        yield event("stage", {"message": STAGES[node]})
+                        yield event("stage", {"message": STAGES[node]} | details(values))
             except Exception:
                 log.exception("Question failed")
                 yield event("error", {"message": BUSY})
@@ -104,3 +104,14 @@ def create_app(build: Callable[[Settings], tuple[Assistant, Store]], settings: S
 
 def event(name: str, data: dict) -> str:
     return f"event: {name}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+def details(values: State) -> dict:
+    """What the step produced, so the page can show how an answer was found."""
+    if "plan" in values:
+        return {"queries": [values["plan"].query_it, values["plan"].query_en]}
+    if "passages" in values:
+        return {"passages": [p.model_dump(include={"publisher", "title", "page"}) for p in values["passages"]]}
+    if "draft" in values:
+        return {"drafted": len(values["draft"].statements)}
+    return {}
