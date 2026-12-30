@@ -36,10 +36,10 @@ jobs:
 
       - name: Build and start the app
         run: |
-          mkdir -p evals/.cache evals/results && chmod -R a+rwX evals
+          mkdir -p evals/.cache evals/results
           docker compose up --detach --wait db
-          if [ -f evals/.cache/index.sql ]; then
-            docker compose exec -T db psql -q -U postgres -d assistant < evals/.cache/index.sql
+          if [ -f evals/.cache/index-v2.sql ]; then
+            docker compose exec -T db psql -q -U postgres -d assistant < evals/.cache/index-v2.sql
           fi
           docker compose up --build --detach
           for i in $(seq 120); do
@@ -53,7 +53,7 @@ jobs:
       - name: Show and save the index
         run: |
           docker compose logs app | grep -E 'Updated|Failed|Skipped|Indexed' || true
-          docker compose exec -T db pg_dump --clean --if-exists -U postgres assistant > evals/.cache/index.sql
+          docker compose exec -T db pg_dump --clean --if-exists -U postgres assistant > evals/.cache/index-v2.sql
 
       - name: Ask one question through the API
         run: |
@@ -61,11 +61,19 @@ jobs:
             -d '{"question": "How many hours can I work on a study permit?"}' | tee answer.json
           grep -q '"status":"answered"' answer.json
 
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
       - name: Evaluate
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/assistant
+          REQUESTS_PER_MINUTE: "14"
         run: |
-          for split in dev test; do
-            docker compose run --rm --no-deps -v "$PWD/evals:/app/evals" app assistant evaluate --split $split
-          done
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet ".[rerank]"
+          assistant evaluate --split dev
+          assistant evaluate --split test
 
       - name: Save results
         if: ${{ !cancelled() }}

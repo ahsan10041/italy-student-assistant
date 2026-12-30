@@ -3,7 +3,7 @@ import asyncio
 import pytest
 from fastapi.testclient import TestClient
 
-from assistant.api import HourlyLimit, create_app
+from assistant.api import create_app
 from assistant.graph import Assistant
 from assistant.mcp_server import create_server
 from assistant.schemas import DraftAnswer, Quote, SearchPlan, Statement, Turn
@@ -48,8 +48,14 @@ class FakeStore:
     def __init__(self, documents):
         self._documents = documents
 
+        self.clients = []
+
     def documents(self):
         return self._documents
+
+    def record_question(self, client, per_hour, per_day):
+        self.clients.append(client)
+        return len(self.clients) <= per_hour
 
     def close(self):
         pass
@@ -123,12 +129,13 @@ def test_api_limits_questions(settings):
         assert api.post("/api/ask", json={"question": "How many hours?"}).status_code == 429
 
 
-def test_hourly_limit_resets():
-    now = [0.0]
-    limit = HourlyLimit(1, clock=lambda: now[0])
-    assert limit.allow("a") and not limit.allow("a") and limit.allow("b")
-    now[0] = 3600
-    assert limit.allow("a")
+def test_vercel_clients_are_told_apart_and_not_stored_as_addresses(settings):
+    settings.vercel = True
+    with client(settings, [GOOD, GOOD]) as api:
+        for address in ("1.2.3.4", "5.6.7.8"):
+            api.post("/api/ask", json={"question": "How many hours?"}, headers={"x-real-ip": address})
+        clients = api.app.state.store.clients
+    assert len(set(clients)) == 2 and "1.2.3.4" not in clients
 
 
 def test_mcp_tools():

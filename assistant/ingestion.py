@@ -24,6 +24,7 @@ def ingest(
 ) -> IngestReport:
     """Refresh the index. A source that fails keeps its previous version."""
     report = IngestReport()
+    store.remove_other_models(settings.embedding_model)
     for source in sources:
         try:
             data, content_type = fetcher.fetch(str(source.url))
@@ -40,7 +41,7 @@ def ingest(
             continue
 
         embeddings = embedder.embed_passages([f"{c.heading}\n{c.content}" for c in chunks])
-        store.replace_document(source, fingerprint, chunks, embeddings)
+        store.replace_document(source, fingerprint, settings.embedding_model, chunks, embeddings)
         report.updated[source.id] = len(chunks)
         log.info("Indexed %s (%d chunks)", source.id, len(chunks))
 

@@ -56,3 +56,16 @@ def test_ingest_updates_skips_and_keeps_old_version_on_failure(store, settings):
     third = ingest(sources[:1], store, embedder, FakeFetcher(pages), settings)
     assert third.unchanged == ["a"]
     assert {d["id"] for d in store.documents()} == {"a"}
+
+
+def test_question_limits(store):
+    assert store.record_question("a", 1, 3)
+    assert not store.record_question("a", 1, 3)
+    assert store.record_question("b", 1, 3) and store.record_question("c", 1, 3)
+    assert not store.record_question("d", 1, 3)
+
+
+def test_changing_the_embedding_model_drops_old_vectors(store, settings):
+    add_document(store, "a", ["Testo vecchio"])
+    ingest([make_source("a")], store, WordEmbedder(), FakeFetcher({}), settings)
+    assert store.documents() == []

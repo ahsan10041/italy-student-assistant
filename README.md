@@ -19,7 +19,7 @@ flowchart LR
 ```
 
 1. **Ingestion** fetches 10 official pages and PDFs, respects robots.txt, splits them by section or page, and re-embeds only the documents that changed. If a site is down, the last good version stays in the index.
-2. **Search** embeds the English question and an Italian query with multilingual E5 and finds the closest passages in pgvector. Full-text search, hybrid search with reciprocal rank fusion, and cross-encoder reranking are also built in. They are off by default because they did worse on the development questions.
+2. **Search** embeds the English question and an Italian query with Gemini embeddings and finds the closest passages in pgvector. Full-text search, hybrid search with reciprocal rank fusion, and cross-encoder reranking are also built in. They are off by default because they did worse on the development questions.
 3. **Answering** uses Gemini with structured output, orchestrated as a LangGraph graph.
 4. **Verification** is plain code, not another model. A statement is dropped unless its quote really appears in the cited passage and every number in it appears in the cited text. If nothing is left, the assistant searches once more with different queries, then gives up.
 
@@ -36,7 +36,7 @@ cp .env.example .env   # add your key
 docker compose up --build
 ```
 
-Open http://localhost:8000. The first start downloads the models and builds the index.
+Open http://localhost:8000. The first start builds the index.
 
 | Endpoint | |
 |---|---|
@@ -63,10 +63,14 @@ The search is also an MCP server, so any MCP client can use the same sources:
 }
 ```
 
+## Deployment
+
+The live demo runs on Vercel with a Neon Postgres database. `main.py` is the entry point and `vercel.json` holds the settings. Set `DATABASE_URL` and `GEMINI_API_KEY` in Vercel and as GitHub Actions secrets, then run the **Refresh the live index** workflow, which also runs every Monday. Questions are limited per visitor and per day.
+
 ## Development
 
 ```bash
-pip install -e ".[dev,models]"
+pip install -e ".[dev]"
 docker compose up -d db
 export TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres
 pytest

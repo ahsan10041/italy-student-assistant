@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS documents (
     url          text NOT NULL,
     language     text NOT NULL CHECK (language IN ('it', 'en')),
     fingerprint  text NOT NULL,
+    embedded_by  text NOT NULL,
     fetched_at   timestamptz NOT NULL DEFAULT now()
 );
 
@@ -23,3 +24,10 @@ CREATE TABLE IF NOT EXISTS chunks (
 );
 
 CREATE INDEX IF NOT EXISTS chunks_search_idx ON chunks USING gin (search);
+
+CREATE TABLE IF NOT EXISTS usage (
+    client    text NOT NULL,
+    asked_at  timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS usage_asked_at_idx ON usage (asked_at);

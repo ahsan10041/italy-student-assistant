@@ -15,7 +15,7 @@ class Settings(BaseSettings):
 
     chat_models: list[str] = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
     requests_per_minute: float = 10
-    embedding_model: str = "intfloat/multilingual-e5-base"
+    embedding_model: str = "gemini-embedding-001"
     reranker_model: str = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
 
     chunk_size: int = 1000
@@ -26,7 +26,9 @@ class Settings(BaseSettings):
     top_k: int = 6
     rrf_k: int = 60
 
-    questions_per_hour: int = 20
+    questions_per_hour: int = 15
+    questions_per_day: int = 200
+    vercel: bool = False
 
 
 @lru_cache

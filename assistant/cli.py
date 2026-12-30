@@ -22,12 +22,12 @@ def ingest() -> None:
     """Fetch the sources and refresh the index."""
     from assistant.fetching import Fetcher, load_sources
     from assistant.ingestion import ingest as run
-    from assistant.models import load_embedder
+    from assistant.models import GeminiEmbedder
     from assistant.store import Store
 
     settings = get_settings()
     store = Store(settings.database_url)
-    report = run(load_sources(), store, load_embedder(settings), Fetcher(), settings)
+    report = run(load_sources(), store, GeminiEmbedder(settings), Fetcher(), settings)
     typer.echo(f"Updated: {report.updated}\nUnchanged: {report.unchanged}\nFailed: {report.failed}")
     if not store.documents():
         raise typer.Exit(1)

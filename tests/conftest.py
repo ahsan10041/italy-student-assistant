@@ -45,7 +45,7 @@ def store():
     if not DATABASE_URL:
         pytest.skip("Set TEST_DATABASE_URL to run database tests")
     with psycopg.connect(DATABASE_URL, autocommit=True) as connection:
-        connection.execute("DROP TABLE IF EXISTS chunks, documents")
+        connection.execute("DROP TABLE IF EXISTS chunks, documents, usage")
     store = Store(DATABASE_URL)
     yield store
     store.close()
@@ -59,7 +59,7 @@ def make_source(id: str, language: str = "it") -> Source:
 
 def add_document(store: Store, id: str, texts: list[str], language: str = "it") -> None:
     chunks = [Chunk(position=i, heading=f"Title {id}", page=None, content=t) for i, t in enumerate(texts)]
-    store.replace_document(make_source(id, language), "v1", chunks, WordEmbedder().embed_passages(texts))
+    store.replace_document(make_source(id, language), "v1", "words", chunks, WordEmbedder().embed_passages(texts))
 
 
 def make_passage(chunk_id: int, content: str, document_id: str = "doc") -> Passage:

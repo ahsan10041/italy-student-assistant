@@ -27,7 +27,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-models = ["sentence-transformers>=5.0"]
+rerank = ["sentence-transformers>=5.0"]
 dev = ["pytest>=8.0", "ruff>=0.8"]
 
 [project.scripts]

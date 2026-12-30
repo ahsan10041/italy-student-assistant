@@ -20,7 +20,15 @@ class Store:
     def __init__(self, database_url: str):
         with psycopg.connect(database_url, autocommit=True) as connection:
             connection.execute(Path(__file__).with_name("schema.sql").read_text())
-        self._pool = ConnectionPool(database_url, min_size=1, max_size=8, configure=register_vector, open=True)
+        self._pool = ConnectionPool(
+            database_url,
+            min_size=1,
+            max_size=8,
+            configure=register_vector,
+            check=ConnectionPool.check_connection,
+            kwargs={"prepare_threshold": None},
+            open=True,
+        )
 
     def close(self) -> None:
         self._pool.close()
@@ -35,15 +43,15 @@ class Store:
             connection.execute("UPDATE documents SET fetched_at = now() WHERE id = %s", (document_id,))
 
     def replace_document(
-        self, source: Source, fingerprint: str, chunks: list[Chunk], embeddings: list[list[float]]
+        self, source: Source, fingerprint: str, model: str, chunks: list[Chunk], embeddings: list[list[float]]
     ) -> None:
         config = SEARCH_CONFIG[source.language]
         with self._pool.connection() as connection, connection.cursor() as cursor:
             cursor.execute("DELETE FROM documents WHERE id = %s", (source.id,))
             cursor.execute(
-                "INSERT INTO documents (id, title, publisher, url, language, fingerprint)"
-                " VALUES (%s, %s, %s, %s, %s, %s)",
-                (source.id, source.title, source.publisher, str(source.url), source.language, fingerprint),
+                "INSERT INTO documents (id, title, publisher, url, language, fingerprint, embedded_by)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                (source.id, source.title, source.publisher, str(source.url), source.language, fingerprint, model),
             )
             cursor.executemany(
                 "INSERT INTO chunks (document_id, position, heading, page, content, embedding, search)"
@@ -57,6 +65,11 @@ class Store:
                     for c, e in zip(chunks, embeddings, strict=True)
                 ],
             )  # fmt: skip
+
+    def remove_other_models(self, model: str) -> None:
+        """Vectors from different embedding models can't be compared with each other."""
+        with self._pool.connection() as connection:
+            connection.execute("DELETE FROM documents WHERE embedded_by <> %s", (model,))
 
     def remove_missing(self, keep: list[str]) -> int:
         with self._pool.connection() as connection:
@@ -95,6 +108,21 @@ class Store:
                 "SELECT d.id, d.title, d.publisher, d.url, d.language, d.fetched_at, count(c.id) AS chunks"
                 " FROM documents d LEFT JOIN chunks c ON c.document_id = d.id GROUP BY d.id ORDER BY d.id"
             ).fetchall()
+
+    def record_question(self, client: str, per_hour: int, per_day: int) -> bool:
+        """Count a question, or return False when this client or the whole site is over its limit."""
+        with self._pool.connection() as connection:
+            connection.execute("LOCK TABLE usage IN EXCLUSIVE MODE")
+            connection.execute("DELETE FROM usage WHERE asked_at < now() - interval '1 day'")
+            today, by_client = connection.execute(
+                "SELECT count(*), count(*) FILTER (WHERE client = %s AND asked_at > now() - interval '1 hour')"
+                " FROM usage",
+                (client,),
+            ).fetchone()
+            if today >= per_day or by_client >= per_hour:
+                return False
+            connection.execute("INSERT INTO usage (client) VALUES (%s)", (client,))
+            return True
 
     def _passages(self, query: str, params: dict) -> list[Passage]:
         with self._pool.connection() as connection, connection.cursor(row_factory=class_row(Passage)) as cursor:

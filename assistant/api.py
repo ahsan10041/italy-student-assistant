@@ -1,8 +1,7 @@
+import hashlib
 import json
 import logging
-import threading
 import time
-from collections import defaultdict, deque
 from collections.abc import Callable, Iterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -30,28 +29,16 @@ class AskRequest(BaseModel):
     history: list[Turn] = Field(default=[], max_length=10)
 
 
-class HourlyLimit:
-    def __init__(self, limit: int, clock: Callable[[], float] = time.monotonic):
-        self._limit = limit
-        self._clock = clock
-        self._calls: dict[str, deque[float]] = defaultdict(deque)
-        self._lock = threading.Lock()
-
-    def allow(self, key: str) -> bool:
-        now = self._clock()
-        with self._lock:
-            calls = self._calls[key]
-            while calls and now - calls[0] >= 3600:
-                calls.popleft()
-            if len(calls) >= self._limit:
-                return False
-            calls.append(now)
-            return True
+def client_id(request: Request, behind_vercel: bool) -> str:
+    """A hash, so the database never holds an IP address. Vercel sets x-real-ip itself."""
+    address = request.client.host if request.client else ""
+    if behind_vercel:
+        address = request.headers.get("x-real-ip", address)
+    return hashlib.sha256(address.encode()).hexdigest()
 
 
 def create_app(build: Callable[[Settings], tuple[Assistant, Store]], settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
-    limit = HourlyLimit(settings.questions_per_hour)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -62,8 +49,9 @@ def create_app(build: Callable[[Settings], tuple[Assistant, Store]], settings: S
     app = FastAPI(title="Italy Student Assistant", lifespan=lifespan)
 
     def check_limit(request: Request) -> None:
-        if not limit.allow(request.client.host if request.client else "unknown"):
-            raise HTTPException(429, "Too many questions this hour. Please try again later.")
+        client = client_id(request, settings.vercel)
+        if not app.state.store.record_question(client, settings.questions_per_hour, settings.questions_per_day):
+            raise HTTPException(429, "The demo has reached its question limit. Please try again later.")
 
     @app.get("/", include_in_schema=False)
     def index() -> FileResponse:

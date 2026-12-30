@@ -23,7 +23,7 @@ class GeminiModel:
     def __init__(self, settings: Settings):
         if settings.gemini_api_key is None:
             raise RuntimeError("Set GEMINI_API_KEY to generate answers")
-        limiter = InMemoryRateLimiter(requests_per_second=settings.requests_per_minute / 60, max_bucket_size=2)
+        limiter = InMemoryRateLimiter(requests_per_second=settings.requests_per_minute / 60, max_bucket_size=5)
         self._models: list[BaseChatModel] = [
             ChatGoogleGenerativeAI(
                 model=name,
