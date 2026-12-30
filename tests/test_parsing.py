@@ -11,7 +11,7 @@ HTML = """<html><head><title>x</title></head><body>
 <main><article><h1>Permesso di soggiorno</h1>
 <p>Questa pagina spiega come chiedere il permesso di soggiorno per motivi di studio agli studenti stranieri.</p>
 <h2>Primo rilascio</h2>
-<p>La richiesta va presentata entro <strong>8 giorni</strong> dall'arrivo in Italia presso un ufficio postale abilitato.</p>
+<p>La richiesta va presentata entro <strong>8 giorni</strong> dall'arrivo in Italia presso un ufficio postale.</p>
 <ul><li>Fotocopia del passaporto valido e del visto di ingresso per studio</li>
 <li>Marca da bollo da 16,00 euro acquistata in tabaccheria</li></ul>
 <h2>Rinnovo</h2>
