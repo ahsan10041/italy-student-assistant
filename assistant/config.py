@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 RetrievalMode = Literal["keyword", "vector", "hybrid", "hybrid_rerank"]
@@ -29,6 +29,11 @@ class Settings(BaseSettings):
     questions_per_hour: int = 15
     questions_per_day: int = 200
     vercel: bool = False
+
+    @field_validator("database_url", "gemini_api_key", mode="before")
+    @classmethod
+    def strip_pasted_whitespace(cls, value: object) -> object:
+        return value.strip().strip("\"'") if isinstance(value, str) else value
 
 
 @lru_cache
