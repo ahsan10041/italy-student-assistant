@@ -23,7 +23,7 @@ dependencies = [
   "pydantic-settings>=2.6",
   "pypdf>=5.0",
   "pyyaml>=6.0",
-  "tokenizers>=0.20",
+  "tokenizers>=0.22,<1",
   "typer>=0.15",
   "uvicorn>=0.32",
 ]

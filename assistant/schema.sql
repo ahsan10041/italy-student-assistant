@@ -23,7 +23,13 @@ CREATE TABLE IF NOT EXISTS chunks (
     UNIQUE (document_id, position)
 );
 
-ALTER TABLE chunks ALTER COLUMN embedding TYPE vector;
+-- Older indexes fixed the vector size, which depends on the embedding model.
+DO $$
+BEGIN
+    IF (SELECT atttypmod FROM pg_attribute WHERE attrelid = 'chunks'::regclass AND attname = 'embedding') <> -1 THEN
+        ALTER TABLE chunks ALTER COLUMN embedding TYPE vector;
+    END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS chunks_search_idx ON chunks USING gin (search);
 

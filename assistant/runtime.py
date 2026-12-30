@@ -1,4 +1,5 @@
 import logging
+from threading import Thread
 
 from fastapi import FastAPI
 
@@ -13,8 +14,9 @@ from assistant.store import Store
 
 def build_retriever(settings: Settings) -> tuple[Retriever, Store]:
     store = Store(settings.database_url)
-    reranker = CrossEncoderReranker(settings.reranker_model)
-    return Retriever(store, E5Embedder(settings), reranker, settings), store
+    embedder = E5Embedder(settings)
+    Thread(target=embedder.load, daemon=True).start()
+    return Retriever(store, embedder, CrossEncoderReranker(settings.reranker_model), settings), store
 
 
 def build_assistant(settings: Settings) -> tuple[Assistant, Store]:

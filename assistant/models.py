@@ -2,6 +2,7 @@ import logging
 import tempfile
 from functools import cached_property
 from pathlib import Path
+from threading import Lock
 from typing import Protocol
 
 import httpx
@@ -34,15 +35,19 @@ class E5Embedder:
         self._name = settings.embedding_model
         self._revision = settings.embedding_revision
         self._folder = settings.model_folder or Path(tempfile.gettempdir()) / "models"
+        self._lock = Lock()
+        self._loaded: tuple[Tokenizer, onnxruntime.InferenceSession] | None = None
 
-    @cached_property
-    def _session(self) -> onnxruntime.InferenceSession:
-        return onnxruntime.InferenceSession(
-            self._file("onnx/model_quantized.onnx"), providers=["CPUExecutionProvider"]
-        )
+    def load(self) -> tuple[Tokenizer, onnxruntime.InferenceSession]:
+        """Downloads the model the first time. The lock keeps two requests from doing it at once."""
+        with self._lock:
+            if self._loaded is None:
+                model = self._file("onnx/model_quantized.onnx")
+                session = onnxruntime.InferenceSession(model, providers=["CPUExecutionProvider"])
+                self._loaded = self._load_tokenizer(), session
+            return self._loaded
 
-    @cached_property
-    def _tokenizer(self) -> Tokenizer:
+    def _load_tokenizer(self) -> Tokenizer:
         tokenizer = Tokenizer.from_file(str(self._file("tokenizer.json")))
         tokenizer.enable_truncation(MAX_TOKENS)
         tokenizer.enable_padding(pad_id=tokenizer.token_to_id("<pad>"), pad_token="<pad>")
@@ -55,9 +60,6 @@ class E5Embedder:
             download(MODEL_URL.format(name=self._name, revision=self._revision, file=name), path)
         return path
 
-    def load(self) -> None:
-        self.embed_queries(["permesso di soggiorno"])
-
     def embed_passages(self, texts: list[str]) -> list[list[float]]:
         return self._embed([f"passage: {t}" for t in texts])
 
@@ -65,14 +67,15 @@ class E5Embedder:
         return self._embed([f"query: {t}" for t in texts])
 
     def _embed(self, texts: list[str], batch_size: int = 8) -> list[list[float]]:
-        names = {i.name for i in self._session.get_inputs()}
+        tokenizer, session = self.load()
+        names = {i.name for i in session.get_inputs()}
         vectors: list[list[float]] = []
         for start in range(0, len(texts), batch_size):
-            encoded = self._tokenizer.encode_batch(texts[start : start + batch_size])
+            encoded = tokenizer.encode_batch(texts[start : start + batch_size])
             ids = np.array([e.ids for e in encoded], dtype=np.int64)
             mask = np.array([e.attention_mask for e in encoded], dtype=np.int64)
             inputs = {"input_ids": ids, "attention_mask": mask, "token_type_ids": np.zeros_like(ids)}
-            hidden = self._session.run(None, {k: v for k, v in inputs.items() if k in names})[0]
+            hidden = session.run(None, {k: v for k, v in inputs.items() if k in names})[0]
             vectors += mean_pool(hidden, mask).tolist()
         return vectors
 
@@ -87,11 +90,13 @@ def mean_pool(hidden: np.ndarray, mask: np.ndarray) -> np.ndarray:
 def download(url: str, path: Path) -> None:
     """Writes to a temporary name first, so an interrupted download is never used."""
     log.info("Downloading %s", url)
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as file:
-        with httpx.stream("GET", url, follow_redirects=True, timeout=60) as response:
-            response.raise_for_status()
-            for block in response.iter_bytes(1 << 20):
-                file.write(block)
+    with (
+        httpx.stream("GET", url, follow_redirects=True, timeout=60) as response,
+        tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as file,
+    ):
+        response.raise_for_status()
+        for block in response.iter_bytes(1 << 20):
+            file.write(block)
     Path(file.name).replace(path)
 
 
