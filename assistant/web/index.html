@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Italy Student Assistant</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#f6f7f4;--panel:#fff;--ink:#1c2b26;--muted:#5d6b65;--line:#d9dfda;--accent:#1f6b4f;--soft:#e6f0ea;--error:#a3302a}
+@media (prefers-color-scheme:dark){:root{--bg:#121815;--panel:#1a221e;--ink:#e6ece8;--muted:#9aa8a1;--line:#2e3a34;--accent:#7cc7a4;--soft:#21302a;--error:#f0958e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:30px;line-height:1.2;margin:0 0 8px}
+.lead{color:var(--muted);margin:0 0 28px}
+form{display:flex;gap:10px;position:sticky;top:0;background:var(--bg);padding:12px 0}
+input{flex:1;min-width:0;font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--accent)}
+form button{padding:12px 20px;background:var(--accent);color:var(--bg);font-weight:600}
+form button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.examples{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 24px}
+.examples button{padding:7px 12px;font-size:15px;background:transparent;color:var(--accent);border-color:var(--line)}
+article{border-top:1px solid var(--line);padding:22px 0}
+article h2{font-size:19px;margin:0 0 10px}
+article p{margin:0 0 10px}
+.status{color:var(--muted)}
+.error{color:var(--error)}
+sup a{color:var(--accent);text-decoration:none;font-weight:600;padding:0 2px}
+ol{list-style:none;margin:16px 0 0;padding:0;font-size:15px}
+li{background:var(--soft);border-radius:8px;padding:12px 14px;margin-top:8px;overflow-wrap:anywhere}
+li a{color:var(--accent);font-weight:600}
+blockquote{margin:6px 0 0;color:var(--muted)}
+footer{margin-top:28px;color:var(--muted);font-size:15px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Italy Student Assistant</h1>
+  <p class="lead">Ask about permits, health care, tax codes, work or scholarships. Each answer quotes the official page it comes from.</p>
+  <form id="form">
+    <input id="question" aria-label="Your question" placeholder="How many hours can I work on a study permit?" minlength="3" maxlength="500" required autocomplete="off">
+    <button id="send">Ask</button>
+  </form>
+  <div class="examples" id="examples">
+    <button type="button">When do I apply for my residence permit?</button>
+    <button type="button">Can I travel while my permit is being renewed?</button>
+    <button type="button">How do I get a codice fiscale?</button>
+  </div>
+  <div id="thread" aria-live="polite"></div>
+  <footer>Not legal advice. Rules change, so open the source before you act.</footer>
+</main>
+<script>
+const form = document.getElementById("form");
+const input = document.getElementById("question");
+const send = document.getElementById("send");
+const thread = document.getElementById("thread");
+const history = [];
+let count = 0;
+
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function render(card, answer) {
+  const id = ++count;
+  if (answer.message) card.append(el("p", answer.message));
+  for (const statement of answer.statements) {
+    const p = el("p", statement.text);
+    for (const number of statement.citations) {
+      const link = el("a", `[${number}]`);
+      link.href = `#source-${id}-${number}`;
+      link.setAttribute("aria-label", `Source ${number}`);
+      const sup = el("sup");
+      sup.append(link);
+      p.append(sup);
+    }
+    card.append(p);
+  }
+  if (!answer.citations.length) return;
+  const list = el("ol");
+  for (const source of answer.citations) {
+    const item = el("li");
+    item.id = `source-${id}-${source.number}`;
+    const link = el("a", `${source.publisher}: ${source.title}`);
+    link.href = source.page ? `${source.url}#page=${source.page}` : source.url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    const checked = new Date(source.fetched_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    item.append(`[${source.number}] `, link, `${source.page ? `, page ${source.page}` : ""}. Checked ${checked}.`);
+    for (const quote of source.quotes) item.append(el("blockquote", `“${quote}”`));
+    list.append(item);
+  }
+  card.append(list);
+}
+
+async function* events(response) {
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    buffer += value;
+    let end;
+    while ((end = buffer.indexOf("\n\n")) >= 0) {
+      const [name, data] = buffer.slice(0, end).split("\n");
+      buffer = buffer.slice(end + 2);
+      yield [name.slice(7), JSON.parse(data.slice(6))];
+    }
+  }
+}
+
+async function ask(question) {
+  const card = el("article");
+  card.append(el("h2", question));
+  const status = el("p", "Understanding the question", "status");
+  card.append(status);
+  thread.prepend(card);
+  send.disabled = true;
+  try {
+    const response = await fetch("/api/ask/stream", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, history: history.slice(-6) }),
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new Error(typeof body.detail === "string" ? body.detail : "Please rephrase the question and try again.");
+    }
+    let answered = false;
+    for await (const [name, data] of events(response)) {
+      if (name === "stage") status.textContent = data.message;
+      if (name === "error") throw new Error(data.message);
+      if (name === "answer") {
+        answered = true;
+        status.remove();
+        render(card, data);
+        const text = data.message || data.statements.map(s => s.text).join(" ");
+        history.push({ role: "user", content: question }, { role: "assistant", content: text.slice(0, 4000) });
+      }
+    }
+    if (!answered) throw new Error("The connection closed before the answer arrived. Please try again.");
+  } catch (error) {
+    status.textContent = error.message;
+    status.className = "error";
+  } finally {
+    send.disabled = false;
+  }
+}
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  const question = input.value.trim();
+  if (question.length < 3 || send.disabled) return;
+  input.value = "";
+  ask(question);
+});
+document.getElementById("examples").addEventListener("click", event => {
+  if (event.target.tagName === "BUTTON" && !send.disabled) ask(event.target.textContent);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: assistant
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d assistant"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build: .
+    command: sh -c "assistant ingest && assistant serve"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/assistant
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?Set GEMINI_API_KEY in .env}
+      LANGSMITH_TRACING:
+      LANGSMITH_API_KEY:
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - models:/models
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db:
+  models:

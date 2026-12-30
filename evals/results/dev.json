@@ -1,0 +1,258 @@
+{
+  "created_at": "2026-12-30T08:40:22+00:00",
+  "settings": {
+    "chat_models": [
+      "gemini-3.5-flash-lite",
+      "gemini-2.5-flash-lite"
+    ],
+    "embedding_model": "intfloat/multilingual-e5-base",
+    "reranker_model": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+    "chunk_size": 1000,
+    "chunk_overlap": 150,
+    "candidates": 20,
+    "top_k": 6,
+    "rrf_k": 60
+  },
+  "documents": [
+    {
+      "id": "disco-scholarship",
+      "chunks": 239
+    },
+    {
+      "id": "inl-working-hours",
+      "chunks": 6
+    },
+    {
+      "id": "polito-health",
+      "chunks": 16
+    },
+    {
+      "id": "polito-permits",
+      "chunks": 11
+    },
+    {
+      "id": "revenue-health-card",
+      "chunks": 29
+    },
+    {
+      "id": "revenue-tax-code",
+      "chunks": 6
+    },
+    {
+      "id": "sapienza-health",
+      "chunks": 4
+    },
+    {
+      "id": "sapienza-international",
+      "chunks": 57
+    },
+    {
+      "id": "sapienza-isee",
+      "chunks": 13
+    },
+    {
+      "id": "sapienza-permesso",
+      "chunks": 12
+    }
+  ],
+  "retrieval": {
+    "keyword": {
+      "found": 4,
+      "total": 8,
+      "mrr": 0.25416666666666665,
+      "ranks": {
+        "permit-deadline": 3,
+        "renewal-when": 1,
+        "renewal-limit": 5,
+        "permit-waiting": null,
+        "ssn-team": null,
+        "disco-ispe": null,
+        "disco-rent": 2,
+        "enrolment-email": null
+      }
+    },
+    "vector": {
+      "found": 8,
+      "total": 8,
+      "mrr": 0.65625,
+      "ranks": {
+        "permit-deadline": 2,
+        "renewal-when": 2,
+        "renewal-limit": 4,
+        "permit-waiting": 1,
+        "ssn-team": 2,
+        "disco-ispe": 1,
+        "disco-rent": 2,
+        "enrolment-email": 1
+      }
+    },
+    "hybrid": {
+      "found": 7,
+      "total": 8,
+      "mrr": 0.6041666666666666,
+      "ranks": {
+        "permit-deadline": 2,
+        "renewal-when": 2,
+        "renewal-limit": 2,
+        "permit-waiting": 3,
+        "ssn-team": null,
+        "disco-ispe": 1,
+        "disco-rent": 1,
+        "enrolment-email": 1
+      }
+    },
+    "hybrid_rerank": {
+      "found": 8,
+      "total": 8,
+      "mrr": 0.8541666666666666,
+      "ranks": {
+        "permit-deadline": 1,
+        "renewal-when": 3,
+        "renewal-limit": 1,
+        "permit-waiting": 1,
+        "ssn-team": 2,
+        "disco-ispe": 1,
+        "disco-rent": 1,
+        "enrolment-email": 1
+      }
+    }
+  },
+  "answers": [
+    {
+      "id": "permit-deadline",
+      "question": "I just landed in Italy with a study visa. How long do I have to apply for my residence permit?",
+      "answerable": true,
+      "status": "answered",
+      "answer": "At Sapienza Università di Roma, non-EU students must apply for a Permesso di Soggiorno (residence permit) within 8 days of arriving in Italy.",
+      "cited": [
+        "sapienza-international",
+        "sapienza-permesso"
+      ],
+      "searches": 1,
+      "statements_dropped": 0,
+      "correct": true,
+      "reason": "The answer correctly states the 8-day deadline to apply for the residence permit."
+    },
+    {
+      "id": "renewal-when",
+      "question": "How early should I start renewing my permit?",
+      "answerable": true,
+      "status": "answered",
+      "answer": "At Politecnico di Torino, you can apply to renew your residence permit starting from 90 days before it expires. At Sapienza Università di Roma, you must request the renewal at least two months before your current permit expires.",
+      "cited": [
+        "polito-permits",
+        "sapienza-permesso"
+      ],
+      "searches": 1,
+      "statements_dropped": 0,
+      "correct": true,
+      "reason": "The answer includes the specific requirement to renew at least two months before expiration as stated in the reference."
+    },
+    {
+      "id": "renewal-limit",
+      "question": "I'm behind with my studies. For how many extra years can I keep renewing my study permit?",
+      "answerable": true,
+      "status": "answered",
+      "answer": "At Sapienza Università di Roma, the renewal of the study permit cannot exceed the legal duration of the study course by more than three years.",
+      "cited": [
+        "sapienza-permesso"
+      ],
+      "searches": 1,
+      "statements_dropped": 0,
+      "correct": true,
+      "reason": "The answer accurately captures that study permit renewal cannot exceed the legal length of the program by more than three years."
+    },
+    {
+      "id": "permit-waiting",
+      "question": "How long does it usually take until my permit card is ready?",
+      "answerable": true,
+      "status": "answered",
+      "answer": "It generally takes about 90 days from the date of the appointment at the Questura (police headquarters) to obtain the permit.",
+      "cited": [
+        "sapienza-permesso"
+      ],
+      "searches": 1,
+      "statements_dropped": 0,
+      "correct": true,
+      "reason": "The answer correctly states the timeframe of about 90 days from the appointment at the Questura."
+    },
+    {
+      "id": "ssn-team",
+      "question": "I joined the SSN voluntarily. Will I get the European health card too?",
+      "answerable": true,
+      "status": "answered",
+      "answer": "Voluntary registration in the SSN (Servizio Sanitario Nazionale, National Health Service) for foreign citizens does not grant the right to the European Health Insurance Card (TEAM / EHIC).",
+      "cited": [
+        "polito-health"
+      ],
+      "searches": 1,
+      "statements_dropped": 0,
+      "correct": true,
+      "reason": "The assistant correctly stated that voluntary enrollment in the SSN does not grant the European Health Insurance Card."
+    },
+    {
+      "id": "disco-ispe",
+      "question": "What is the ISPE limit for the DiSCo scholarship this year?",
+      "answerable": true,
+      "status": "answered",
+      "answer": "For the academic year 2025/2026, the ISPE (Equivalent Financial Situation Indicator - ISPE/ISPEUP) limit for the DiSCo Lazio scholarship is € 61.608,48.",
+      "cited": [
+        "disco-scholarship"
+      ],
+      "searches": 1,
+      "statements_dropped": 0,
+      "correct": true,
+      "reason": "The answer provides the correct ISPE limit matching the reference."
+    },
+    {
+      "id": "disco-rent",
+      "question": "When is the deadline to enter my registered rental contract for the DiSCo scholarship?",
+      "answerable": true,
+      "status": "answered",
+      "answer": "For DiSCo Lazio, the rental agreement must be registered with the Italian Tax Authority (Agenzia delle Entrate) by 27 December 2026, and its details must be entered into the system by the same date.",
+      "cited": [
+        "disco-scholarship"
+      ],
+      "searches": 1,
+      "statements_dropped": 0,
+      "correct": true,
+      "reason": "The answer correctly states the exact deadline of 27 December 2026 found in the reference."
+    },
+    {
+      "id": "enrolment-email",
+      "question": "Which email address do I send my enrolment documents to at Sapienza?",
+      "answerable": true,
+      "status": "answered",
+      "answer": "At Sapienza Università di Roma, mandatory enrolment documents must be sent via email to studentistranieri@uniroma1.it.",
+      "cited": [
+        "sapienza-international"
+      ],
+      "searches": 1,
+      "statements_dropped": 0,
+      "correct": true,
+      "reason": "The assistant correctly provided the required email address for enrolment documents."
+    },
+    {
+      "id": "rent-price",
+      "question": "How much does a room near Sapienza cost per month?",
+      "answerable": false,
+      "status": "out_of_scope",
+      "answer": "I can only help with studying, living and working in Italy as an international student, such as permits, health care, tax codes and scholarships.",
+      "cited": [],
+      "searches": 1,
+      "statements_dropped": 0,
+      "correct": true
+    },
+    {
+      "id": "partita-iva",
+      "question": "Which tax rate do I pay under the regime forfettario?",
+      "answerable": false,
+      "status": "not_found",
+      "answer": "I couldn't find this in the official sources I have. Check with your university's international office or the public office in charge.",
+      "cited": [],
+      "searches": 2,
+      "statements_dropped": 0,
+      "correct": true
+    }
+  ]
+}
