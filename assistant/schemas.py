@@ -57,6 +57,10 @@ class Statement(BaseModel):
 class DraftAnswer(BaseModel):
     """An answer built only from the numbered passages."""
 
+    definition: str = Field(
+        default="",
+        description="What the term means, only when the student asks what something is. Otherwise empty",
+    )
     answerable: bool = Field(description="True only if the passages contain the answer")
     statements: list[Statement] = Field(description="Empty when answerable is false")
 
@@ -85,10 +89,12 @@ class CitedStatement(BaseModel):
 
 class Answer(BaseModel):
     status: Literal["answered", "not_found", "out_of_scope"]
+    definition: str | None = None
     statements: list[CitedStatement] = []
     citations: list[Citation] = []
     message: str | None = None
 
     @property
     def text(self) -> str:
-        return " ".join(s.text for s in self.statements) or (self.message or "")
+        parts = [self.definition, *(s.text for s in self.statements), self.message]
+        return " ".join(p for p in parts if p)

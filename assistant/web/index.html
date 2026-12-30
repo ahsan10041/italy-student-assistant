@@ -50,6 +50,7 @@ body.home main{display:flex;flex-direction:column;justify-content:center;max-wid
 .status{color:var(--soft)}
 .status::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(1) infinite}
 @keyframes dots{0%{content:"."}33%{content:".."}66%{content:"..."}}
+.answer .unsourced{margin-top:-12px;font-size:15px;color:var(--soft)}
 .error{color:var(--error)}
 .cite{display:inline-block;min-width:22px;margin-left:5px;padding:0 6px;border:0;border-radius:6px;background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue);font-size:14px;font-weight:700;line-height:22px;vertical-align:2px}
 .cite:hover{background:var(--blue);color:var(--on-blue)}
@@ -162,6 +163,10 @@ function sourceSlip(source) {
 }
 
 function render(turn, body, answer) {
+  if (answer.definition) {
+    body.append(el("p", answer.definition));
+    body.append(el("p", "General explanation, not quoted from a source.", "unsourced"));
+  }
   if (answer.message) body.append(el("p", answer.message));
   const slips = new Map(answer.citations.map(source => [source.number, sourceSlip(source)]));
   const mark = number => slips.forEach((slip, key) => slip.classList.toggle("on", key === number));
@@ -233,7 +238,7 @@ async function ask(question) {
         answered = true;
         status.remove();
         render(turn, body, data);
-        const text = data.message || data.statements.map(s => s.text).join(" ");
+        const text = [data.definition, ...data.statements.map(s => s.text), data.message].filter(Boolean).join(" ");
         history.push({ role: "user", content: question }, { role: "assistant", content: text.slice(0, 4000) });
       }
     }

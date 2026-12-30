@@ -342,3 +342,21 @@
 - id: visa-appeal
   split: test
   question: My study visa was refused. How many days do I have to appeal to the TAR?
+
+- id: what-is-codice-fiscale
+  split: dev
+  question: whats codice fiscale
+  sources:
+  - revenue-tax-code
+  - revenue-health-card
+  evidence: codice fiscale|tax (identification|code)
+  reference: The Italian tax code, a personal code that identifies you with public offices and services.
+
+- id: what-is-isee
+  split: dev
+  question: what is ISEE and why does everyone ask for it
+  sources:
+  - sapienza-isee
+  - disco-scholarship
+  evidence: ISEE
+  reference: An indicator of a family's economic situation, used to set university fees or decide on scholarships and benefits.

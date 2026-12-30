@@ -7,7 +7,7 @@ from assistant import prompts
 from assistant.llm import AssistantModel
 from assistant.retrieval import Query, Retriever
 from assistant.schemas import Answer, DraftAnswer, Passage, SearchPlan, Turn
-from assistant.verification import verify
+from assistant.verification import checked_definition, verify
 
 MAX_SEARCHES = 2
 
@@ -74,12 +74,15 @@ class Assistant:
 
     def _verify(self, state: State) -> State:
         draft = state["draft"]
-        if not draft.answerable:
+        definition = checked_definition(draft.definition)
+        statements, citations = [], []
+        if draft.answerable:
+            statements, citations = verify(draft, state["passages"], state["question"])
+        if not statements and not definition:
             return {}
-        statements, citations = verify(draft, state["passages"], state["question"])
-        if not statements:
-            return {}
-        return {"answer": Answer(status="answered", statements=statements, citations=citations)}
+        return {
+            "answer": Answer(status="answered", definition=definition, statements=statements, citations=citations)
+        }
 
     def _refuse(self, state: State) -> State:
         if state["plan"].in_scope:

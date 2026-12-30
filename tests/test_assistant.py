@@ -74,6 +74,15 @@ def test_searches_again_when_the_first_draft_fails(bad):
     assert model.plans[1][2] == ["ore lavoro / work hours"]
 
 
+def test_definition_is_kept_without_figures():
+    draft = DraftAnswer(definition="A code that identifies you.", answerable=False, statements=[])
+    answer = Assistant(ScriptedModel([draft]), FixedRetriever()).ask("What is a codice fiscale?")
+    assert answer.status == "answered" and answer.text == "A code that identifies you."
+
+    risky = GOOD.model_copy(update={"definition": "It costs 50 euros."})
+    assert Assistant(ScriptedModel([risky]), FixedRetriever()).ask("What is it?").definition is None
+
+
 def test_gives_up_after_two_searches():
     model = ScriptedModel([UNKNOWN, INVENTED])
     answer = Assistant(model, FixedRetriever()).ask("How many hours?")

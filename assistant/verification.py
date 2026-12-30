@@ -41,6 +41,12 @@ def numbers_supported(statement: str, evidence: str) -> bool:
     return all(n in available or words & set(NUMBER_WORDS.get(n, "").split()) for n in numbers(statement))
 
 
+def checked_definition(text: str) -> str | None:
+    """A definition has no source, so it may not contain figures that a student could rely on."""
+    text = text.strip()
+    return text if text and not numbers(text) else None
+
+
 def verify(
     draft: DraftAnswer, passages: list[Passage], question: str
 ) -> tuple[list[CitedStatement], list[Citation]]:
