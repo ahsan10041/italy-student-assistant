@@ -59,7 +59,8 @@ jobs:
         run: |
           curl -fsS localhost:8000/api/ask -H 'Content-Type: application/json' \
             -d '{"question": "How many hours can I work on a study permit?"}' | tee answer.json
-          grep -q '"status":"answered"' answer.json
+          jq -e '.status == "answered"' answer.json
+          jq -e '[.statements[].text] | all(test("Sapienza|Politecnico") | not)' answer.json
 
       - uses: actions/setup-python@v6
         with:

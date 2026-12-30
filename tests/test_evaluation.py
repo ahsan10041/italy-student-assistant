@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from assistant.evaluation import PatientEmbedder, Question, interval, load_questions, missing_evidence
+from assistant.evaluation import PatientEmbedder, Question, interval, load_questions, missing_evidence, patiently
 from assistant.fetching import load_sources
 from tests.conftest import make_passage
 
@@ -39,6 +39,30 @@ def test_query_vectors_are_reused():
     assert embedder.embed_queries(["a", "bb"]) == [[1.0], [2.0]]
     assert embedder.embed_queries(["bb", "ccc"]) == [[2.0], [3.0]]
     assert Embedder.calls == [["a", "bb"], ["ccc"]]
+
+
+def test_busy_model_is_tried_again():
+    replies = [RuntimeError("503 UNAVAILABLE"), RuntimeError("429 RESOURCE_EXHAUSTED"), "done"]
+
+    def call():
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    assert patiently(call, pause=0) == "done"
+
+
+def test_other_errors_are_not_repeated():
+    calls = []
+
+    def call():
+        calls.append(1)
+        raise ValueError("bad request")
+
+    with pytest.raises(ValueError):
+        patiently(call, pause=0)
+    assert len(calls) == 1
 
 
 def test_interval_is_wide_for_small_samples():

@@ -3,6 +3,7 @@ import json
 import logging
 import math
 import re
+import time
 from collections import Counter
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -79,24 +80,38 @@ class PatientEmbedder:
         return [self._vectors[t] for t in texts]
 
 
+PROMPTS = {SearchPlan: [prompts.PLAN, prompts.RETRY], DraftAnswer: [prompts.ANSWER], Grade: [GRADE]}
+
+
+def patiently[R](call: Callable[[], R], attempts: int = 6, pause: float = 60) -> R:
+    """Repeats a call that failed because the free tier was busy or out of requests for the minute."""
+    for attempt in range(1, attempts + 1):
+        try:
+            return call()
+        except Exception as exc:
+            if attempt == attempts or not any(code in str(exc) for code in ("429", "503")):
+                raise
+            log.warning("Model unavailable, trying again in %.0f s", pause)
+            time.sleep(pause)
+    raise AssertionError("unreachable")
+
+
 class CachedModel:
     """Stores model replies on disk so a run that hits the daily quota can continue later."""
 
     def __init__(self, model: GeminiModel, settings: Settings, folder: Path):
         self._model = model
-        self._version = json.dumps(
-            [settings.chat_models, prompts.PLAN, prompts.RETRY, prompts.ANSWER, GRADE]
-            + [s.model_json_schema() for s in (SearchPlan, DraftAnswer, Grade)]
-        )
+        self._chat_models = settings.chat_models
         self._folder = folder
         folder.mkdir(parents=True, exist_ok=True)
 
     def _cached(self, schema: type[T], key: list, call: Callable[[], T]) -> T:
-        digest = hashlib.sha256(json.dumps([self._version, schema.__name__, key]).encode()).hexdigest()
+        version = [self._chat_models, PROMPTS[schema], schema.model_json_schema()]
+        digest = hashlib.sha256(json.dumps([version, key]).encode()).hexdigest()
         path = self._folder / f"{digest}.json"
         if path.exists():
             return schema.model_validate_json(path.read_text(encoding="utf-8"))
-        result = call()
+        result = patiently(call)
         path.write_text(result.model_dump_json(), encoding="utf-8")
         return result
 
