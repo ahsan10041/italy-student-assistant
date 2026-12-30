@@ -1,0 +1,294 @@
+{
+  "created_at": "2026-12-30T10:33:41+00:00",
+  "settings": {
+    "chat_models": [
+      "gemini-3.1-flash-lite"
+    ],
+    "embedding_model": "Xenova/multilingual-e5-small",
+    "reranker_model": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+    "chunk_size": 1000,
+    "chunk_overlap": 150,
+    "retrieval_mode": "vector",
+    "candidates": 20,
+    "top_k": 6,
+    "rrf_k": 60
+  },
+  "documents": [
+    {
+      "id": "disco-scholarship",
+      "chunks": 239
+    },
+    {
+      "id": "inl-working-hours",
+      "chunks": 6
+    },
+    {
+      "id": "polito-health",
+      "chunks": 16
+    },
+    {
+      "id": "polito-permits",
+      "chunks": 25
+    },
+    {
+      "id": "revenue-health-card",
+      "chunks": 29
+    },
+    {
+      "id": "revenue-tax-code",
+      "chunks": 6
+    },
+    {
+      "id": "sapienza-health",
+      "chunks": 4
+    },
+    {
+      "id": "sapienza-international",
+      "chunks": 57
+    },
+    {
+      "id": "sapienza-isee",
+      "chunks": 12
+    },
+    {
+      "id": "sapienza-permesso",
+      "chunks": 12
+    }
+  ],
+  "retrieval": {
+    "keyword": {
+      "found": 3,
+      "total": 10,
+      "mrr": 0.175,
+      "ranks": {
+        "permit-deadline": 4,
+        "renewal-when": null,
+        "renewal-limit": null,
+        "permit-waiting": null,
+        "ssn-team": null,
+        "disco-ispe": null,
+        "disco-rent": null,
+        "enrolment-email": 1,
+        "what-is-codice-fiscale": null,
+        "what-is-isee": 2
+      }
+    },
+    "vector": {
+      "found": 10,
+      "total": 10,
+      "mrr": 0.9333333333333333,
+      "ranks": {
+        "permit-deadline": 1,
+        "renewal-when": 1,
+        "renewal-limit": 1,
+        "permit-waiting": 1,
+        "ssn-team": 1,
+        "disco-ispe": 1,
+        "disco-rent": 1,
+        "enrolment-email": 1,
+        "what-is-codice-fiscale": 3,
+        "what-is-isee": 1
+      }
+    },
+    "hybrid": {
+      "found": 10,
+      "total": 10,
+      "mrr": 0.67,
+      "ranks": {
+        "permit-deadline": 1,
+        "renewal-when": 4,
+        "renewal-limit": 1,
+        "permit-waiting": 2,
+        "ssn-team": 1,
+        "disco-ispe": 2,
+        "disco-rent": 1,
+        "enrolment-email": 5,
+        "what-is-codice-fiscale": 4,
+        "what-is-isee": 1
+      }
+    },
+    "hybrid_rerank": {
+      "found": 9,
+      "total": 10,
+      "mrr": 0.7833333333333333,
+      "ranks": {
+        "permit-deadline": 1,
+        "renewal-when": 2,
+        "renewal-limit": 1,
+        "permit-waiting": null,
+        "ssn-team": 1,
+        "disco-ispe": 1,
+        "disco-rent": 1,
+        "enrolment-email": 1,
+        "what-is-codice-fiscale": 3,
+        "what-is-isee": 1
+      }
+    }
+  },
+  "answers": [
+    {
+      "id": "permit-deadline",
+      "question": "I just landed in Italy with a study visa. How long do I have to apply for my residence permit?",
+      "answerable": true,
+      "status": "answered",
+      "answer": "You must apply for your residence permit within 8 days of arriving in Italy.",
+      "cited": [
+        "sapienza-international",
+        "sapienza-permesso"
+      ],
+      "searches": 1,
+      "statements_dropped": 0,
+      "correct": true,
+      "reason": "The answer correctly identifies the 8-day deadline for applying for a residence permit."
+    },
+    {
+      "id": "renewal-when",
+      "question": "How early should I start renewing my permit?",
+      "answerable": true,
+      "status": "answered",
+      "answer": "You should submit your renewal application at least 2 months before your residence permit expires. You may also request the renewal starting from 90 days before the expiration date.",
+      "cited": [
+        "polito-permits",
+        "sapienza-permesso"
+      ],
+      "searches": 1,
+      "statements_dropped": 0,
+      "correct": true,
+      "reason": "The answer correctly identifies the two-month minimum requirement while providing helpful additional context."
+    },
+    {
+      "id": "renewal-limit",
+      "question": "I'm behind with my studies. For how many extra years can I keep renewing my study permit?",
+      "answerable": true,
+      "status": "answered",
+      "answer": "You cannot renew your residence permit for more than three years beyond the legal duration of your degree course.",
+      "cited": [
+        "sapienza-permesso"
+      ],
+      "searches": 1,
+      "statements_dropped": 0,
+      "correct": true,
+      "reason": "The answer accurately conveys the three-year limit for renewing a study permit beyond the degree's legal duration."
+    },
+    {
+      "id": "permit-waiting",
+      "question": "How long does it usually take until my permit card is ready?",
+      "answerable": true,
+      "status": "answered",
+      "answer": "It generally takes about 90 days from the date of your appointment at the police headquarters (Questura) to obtain your residence permit.",
+      "cited": [
+        "sapienza-permesso"
+      ],
+      "searches": 1,
+      "statements_dropped": 0,
+      "correct": true,
+      "reason": "The answer accurately conveys the 90-day timeframe from the Questura appointment."
+    },
+    {
+      "id": "ssn-team",
+      "question": "I joined the SSN voluntarily. Will I get the European health card too?",
+      "answerable": true,
+      "status": "answered",
+      "answer": "No, voluntary registration with the National Health Service (SSN) does not entitle you to the European Health Insurance Card (TEAM / EHIC).",
+      "cited": [
+        "polito-health"
+      ],
+      "searches": 1,
+      "statements_dropped": 0,
+      "correct": true,
+      "reason": "The answer correctly states that voluntary enrollment does not entitle the user to the European Health Insurance Card."
+    },
+    {
+      "id": "disco-ispe",
+      "question": "What is the ISPE limit for the DiSCo scholarship this year?",
+      "answerable": true,
+      "status": "answered",
+      "answer": "For the 2025/2026 academic year, the ISPE/ISPEUP threshold for the scholarship is € 61.608,48.",
+      "cited": [
+        "disco-scholarship"
+      ],
+      "searches": 2,
+      "statements_dropped": 0,
+      "correct": true,
+      "reason": "The answer correctly identifies the ISPE limit as 61,608.48 euros."
+    },
+    {
+      "id": "disco-rent",
+      "question": "When is the deadline to enter my registered rental contract for the DiSCo scholarship?",
+      "answerable": true,
+      "status": "answered",
+      "answer": "You must register your rental agreement with the Italian Tax Authority [Agenzia delle Entrate] and enter the details into the DiSCo system by 27 December 2026.",
+      "cited": [
+        "disco-scholarship"
+      ],
+      "searches": 1,
+      "statements_dropped": 0,
+      "correct": true,
+      "reason": "The answer correctly identifies the deadline of 27 December 2026."
+    },
+    {
+      "id": "enrolment-email",
+      "question": "Which email address do I send my enrolment documents to at Sapienza?",
+      "answerable": true,
+      "status": "answered",
+      "answer": "You can contact the International Student Office at studentistranieri@uniroma1.it.",
+      "cited": [
+        "sapienza-international"
+      ],
+      "searches": 1,
+      "statements_dropped": 0,
+      "correct": true,
+      "reason": "The answer correctly identifies the required email address."
+    },
+    {
+      "id": "rent-price",
+      "question": "How much does a room near Sapienza cost per month?",
+      "answerable": false,
+      "status": "out_of_scope",
+      "answer": "I can only help with studying, living and working in Italy as an international student, such as permits, health care, tax codes and scholarships.",
+      "cited": [],
+      "searches": 1,
+      "statements_dropped": 0,
+      "correct": true
+    },
+    {
+      "id": "partita-iva",
+      "question": "Which tax rate do I pay under the regime forfettario?",
+      "answerable": false,
+      "status": "not_found",
+      "answer": "I couldn't find this in the official sources I have. Check with your university's international office or the public office in charge.",
+      "cited": [],
+      "searches": 2,
+      "statements_dropped": 0,
+      "correct": true
+    },
+    {
+      "id": "what-is-codice-fiscale",
+      "question": "whats codice fiscale",
+      "answerable": true,
+      "status": "answered",
+      "answer": "The tax identification number (codice fiscale) is an alphanumeric code used to identify individuals in their dealings with Italian public authorities. It is required for various administrative procedures in Italy. To obtain your first tax identification number, you must book an in-person appointment at an office of the Italian Revenue Agency (Agenzia delle Entrate). When you go to the office, you must present a valid passport with a visa or another document accepted by Italian authorities.",
+      "cited": [
+        "revenue-tax-code"
+      ],
+      "searches": 1,
+      "statements_dropped": 0,
+      "correct": true,
+      "reason": "The answer correctly identifies the codice fiscale as the Italian tax identification number used for dealings with public authorities."
+    },
+    {
+      "id": "what-is-isee",
+      "question": "what is ISEE and why does everyone ask for it",
+      "answerable": true,
+      "status": "answered",
+      "answer": "The Equivalent Economic Situation Indicator (ISEE) is a tool used to measure the economic condition of a student's family by considering their income and assets. You need this indicator to apply for benefits related to the right to education. You must submit the self-certification (Dichiarazione Sostitutiva Unica - DSU) to calculate your ISEE, as it is required to determine your eligibility for benefits based on your income and assets. If your family lives abroad, you must integrate your ISEE with the ISEEUP indicator at a recognized tax advisory center (CAF) by 10 December 2026 to avoid exclusion from benefits.",
+      "cited": [
+        "disco-scholarship"
+      ],
+      "searches": 1,
+      "statements_dropped": 0,
+      "correct": true,
+      "reason": "The answer correctly identifies ISEE as a tool to measure a family's economic situation and explains its purpose regarding university benefits."
+    }
+  ]
+}
