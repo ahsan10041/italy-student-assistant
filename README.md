@@ -29,7 +29,25 @@ There are only a few hundred chunks, so vector search is exact. An HNSW index wo
 
 ## Evaluation
 
-`evals/questions.yaml` has 48 questions, 10 of which the sources can't answer. Settings are chosen on the 12 development questions, and the other 36 are kept for the final score. Run it with the **Evaluate** workflow or `assistant evaluate --split dev`.
+`evals/questions.yaml` has 48 questions, 10 of which the sources can't answer. Settings are chosen on the 12 development questions, and the other 36 are kept for the score below (30 December 2026, `gemini-3.1-flash-lite` for answers and grading).
+
+| Held-out questions | Result |
+|---|---|
+| Answerable, answered correctly | 18 of 28 (64%, 95% CI 46% to 79%) |
+| Not covered by the sources, refused | 8 of 8 (95% CI 68% to 100%) |
+
+| Search | Right passage in the top 6 |
+|---|---|
+| Keyword | 7 of 28 |
+| Vector (used) | 21 of 28 |
+| Hybrid | 18 of 28 |
+| Hybrid with reranking | 22 of 28 |
+
+Vector search was the best on the development questions, and reranking needs PyTorch, which is too large for the demo host.
+
+The weak spot is the DiSCo scholarship call, a long PDF with many similar amounts and deadlines. A quote check proves that a figure is in the source, not that it is the right figure for the question. In three of the ten misses the assistant gave the wrong threshold, amount or deadline from that document. Every miss is listed in `evals/results/test.md`.
+
+Run it again with the **Evaluate** workflow or `assistant evaluate --split dev`.
 
 ## Run it
 
