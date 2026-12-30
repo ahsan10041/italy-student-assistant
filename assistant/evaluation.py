@@ -221,6 +221,7 @@ def report(split: str, retrieval: dict, rows: list[dict], settings: Settings, do
 
 
 def run_evaluation(settings: Settings, path: Path, output: Path, split: str, answers: bool) -> str:
+    settings = settings.model_copy(update={"chat_models": settings.chat_models[:1]})
     questions = [q for q in load_questions(path) if split in ("all", q.split)]
     store = Store(settings.database_url)
     reranker = CrossEncoderReranker(settings.reranker_model)

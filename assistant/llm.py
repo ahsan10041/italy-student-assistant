@@ -32,7 +32,7 @@ class GeminiModel:
                 google_api_key=settings.gemini_api_key,
                 temperature=0,
                 timeout=60,
-                max_retries=3,
+                max_retries=1,
                 rate_limiter=limiter,
             )
             for name in settings.chat_models

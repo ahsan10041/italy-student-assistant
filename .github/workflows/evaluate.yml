@@ -2,15 +2,6 @@ name: Evaluate
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "assistant/**"
-      - "!assistant/web/**"
-      - "evals/questions.yaml"
-      - "Dockerfile"
-      - "compose.yaml"
-      - ".github/workflows/evaluate.yml"
 
 permissions:
   contents: write
