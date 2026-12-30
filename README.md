@@ -4,6 +4,8 @@ Answers questions from international students about Italian bureaucracy: residen
 
 If the sources don't contain the answer, it says so.
 
+**Live demo: https://italystudent-guide.vercel.app**
+
 ## How it works
 
 ```mermaid
@@ -19,13 +21,15 @@ flowchart LR
 ```
 
 1. **Ingestion** fetches 10 official pages and PDFs, respects robots.txt, splits them by section or page, and re-embeds only the documents that changed. If a site is down, the last good version stays in the index.
-2. **Search** embeds the English question and an Italian query with a multilingual E5 model, which runs inside the app, and finds the closest passages in pgvector. Full-text search, hybrid search with reciprocal rank fusion, and cross-encoder reranking are also built in. They are off by default because they did worse on the development questions.
+2. **Search** embeds the English question and an Italian query with a multilingual E5 model, which runs inside the app, and finds the closest passages in pgvector. Full-text search, hybrid search with reciprocal rank fusion, and cross-encoder reranking are also built in, so they can be compared on the same questions.
 3. **Answering** uses Gemini with structured output, orchestrated as a LangGraph graph.
-4. **Verification** is plain code, not another model. A statement is dropped unless its quote really appears in the cited passage and every number in it appears in the cited text. If nothing is left, the assistant searches once more with different queries, then gives up.
+4. **Verification** is plain code, not another model. A statement is dropped unless its quote really appears in the cited passage and every number in it appears in the cited text. If nothing is left, the assistant searches once more with different queries, then gives up. The one exception is a short definition when you ask what a term means: it is marked as unsourced and may not contain numbers.
 
 There are only a few hundred chunks, so vector search is exact. An HNSW index would add approximation without a useful speedup at this size.
 
-<!-- results -->
+## Evaluation
+
+`evals/questions.yaml` has 48 questions, 10 of which the sources can't answer. Settings are chosen on the 12 development questions, and the other 36 are kept for the final score. Run it with the **Evaluate** workflow or `assistant evaluate --split dev`.
 
 ## Run it
 
